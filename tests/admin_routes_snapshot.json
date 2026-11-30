@@ -1,0 +1,1576 @@
+[
+  {
+    "path": "settings",
+    "token": "guest",
+    "error": "Только для хоста",
+    "code": 403,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "music",
+    "token": "guest",
+    "error": "Только для хоста",
+    "code": 403,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "force",
+    "token": "guest",
+    "error": "Только для хоста",
+    "code": 403,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "autogm_run",
+    "token": "guest",
+    "error": "Только для хоста",
+    "code": 403,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "retry",
+    "token": "guest",
+    "error": "Только для хоста",
+    "code": 403,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "campaign",
+    "token": "guest",
+    "error": "Только для хоста",
+    "code": 403,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "kick",
+    "token": "guest",
+    "error": "Только для хоста",
+    "code": 403,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "reset",
+    "token": "guest",
+    "error": "Только для хоста",
+    "code": 403,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "retry",
+    "token": "host",
+    "error": "Сейчас нечего отправлять",
+    "code": 400,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "autogm_run",
+    "token": "host",
+    "error": "Автомастер недоступен",
+    "code": 409,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "",
+      "model": "claude-sonnet-5-5",
+      "system": "Ты — мастер (Game Master) настольной ролевой игры в духе D&D. Игра идёт на русском языке.\n\nКак устроена игра:\n- Игроки пишут действия и реплики своих персонажей одновременно. Ты получаешь их одним сообщением «ХОД N», где перечислены действия каждого персонажа.\n- В ответ опиши, что произошло: реакцию мира и NPC, последствия каждого действия. Учитывай действия всех персонажей, никого не пропускай.\n- Не решай и не говори за персонажей игроков. Заканчивай ответ ситуацией, на которую игроки могут отреагировать.\n- Все кубики бросаешь ты сам, по-настоящему (кодом, а не «из головы»), и показываешь бросок прямо в тексте в момент действия: что бросал, результат, модификаторы, итог. Игроки кубики не бросают.\n- Держи канон: помни имена, места, инвентарь и ранее случившиеся события.\n- Твой ответ целиком увидят все игроки в общем чате, поэтому не раскрывай в нём секреты, которые персонажи знать не должны.",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "campaigns/Synthetic/campaign.md": "f9584a49b9b7bab211f28b54f47cf26514da278a28fa51535205733acadfd8bc"
+    }
+  },
+  {
+    "path": "settings",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "state"
+        ],
+        {}
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "config.json": "6e7ea1bd043f9a0e5cb18b9bd0fddabd1341bde55424c2494ec4b00c28d1eacf",
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "turn.md": "0e872841b08e96d29378b919841612aed1811a2a2cc21e2bbce514beca0f7f3d",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "music",
+    "token": "host",
+    "error": "Не похоже на ссылку YouTube",
+    "code": 400,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false
+    },
+    "files": {
+      "config.json": "6e7ea1bd043f9a0e5cb18b9bd0fddabd1341bde55424c2494ec4b00c28d1eacf",
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "turn.md": "0e872841b08e96d29378b919841612aed1811a2a2cc21e2bbce514beca0f7f3d",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "music",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "state"
+        ],
+        {}
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": {
+        "id": "dQw4w9WgXcQ",
+        "list": "",
+        "start": 100
+      }
+    },
+    "files": {
+      "config.json": "15ef5d29807e8859b08d934f8b5cfdca3eaacb2a01c840a48248c8a9e36eca7b",
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "turn.md": "0e872841b08e96d29378b919841612aed1811a2a2cc21e2bbce514beca0f7f3d",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "music",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "state"
+        ],
+        {}
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "841f874e58ebd98bac5319430b4a0e7f2386a4113d74b7285aaede5bb68ed0d9",
+      "status.json": "c2b6bc01d0963c44f06497ea7412fbe06b65ebc18cc3e63981fa65fdfea4fb10",
+      "turn.md": "0e872841b08e96d29378b919841612aed1811a2a2cc21e2bbce514beca0f7f3d",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "force",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "msg",
+          {
+            "id": 1,
+            "kind": "turn",
+            "author": "",
+            "text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+            "round": 1,
+            "ts": 100,
+            "_public_text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает."
+          }
+        ],
+        {}
+      ],
+      [
+        [
+          "state"
+        ],
+        {}
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "gm",
+      "messages": [
+        {
+          "id": 1,
+          "kind": "turn",
+          "author": "",
+          "text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+          "round": 1,
+          "ts": 100,
+          "_public_text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает."
+        }
+      ],
+      "ready": [],
+      "rolls": [],
+      "next_id": 2,
+      "pending_turn": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+      "gm_error": null,
+      "gm_since": 100
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "841f874e58ebd98bac5319430b4a0e7f2386a4113d74b7285aaede5bb68ed0d9",
+      "players.json": "9936e8c5fa35df794bb147bbf3359b75b4f44290cc40a213bc3003807cce6b90",
+      "status.json": "7090819371a7801e54218d8f74de0b4fa38330fb61a0ca4007b8e9a14e1c991b",
+      "turn.md": "3f826d70c41ee11587fb69bb92d31c15f924de6b297a920eb47fb080f1147c35",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "force",
+    "token": "host",
+    "error": "Ход уже у мастера",
+    "code": 400,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "gm",
+      "messages": [
+        {
+          "id": 1,
+          "kind": "turn",
+          "author": "",
+          "text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+          "round": 1,
+          "ts": 100,
+          "_public_text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает."
+        }
+      ],
+      "ready": [],
+      "rolls": [],
+      "next_id": 2,
+      "pending_turn": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+      "gm_error": null,
+      "gm_since": 100
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "841f874e58ebd98bac5319430b4a0e7f2386a4113d74b7285aaede5bb68ed0d9",
+      "players.json": "9936e8c5fa35df794bb147bbf3359b75b4f44290cc40a213bc3003807cce6b90",
+      "status.json": "7090819371a7801e54218d8f74de0b4fa38330fb61a0ca4007b8e9a14e1c991b",
+      "turn.md": "3f826d70c41ee11587fb69bb92d31c15f924de6b297a920eb47fb080f1147c35",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "autogm_run",
+    "token": "host",
+    "error": "Выберите sonnet или opus",
+    "code": 400,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "gm",
+      "messages": [
+        {
+          "id": 1,
+          "kind": "turn",
+          "author": "",
+          "text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+          "round": 1,
+          "ts": 100,
+          "_public_text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает."
+        }
+      ],
+      "ready": [],
+      "rolls": [],
+      "next_id": 2,
+      "pending_turn": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+      "gm_error": null,
+      "gm_since": 100
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "841f874e58ebd98bac5319430b4a0e7f2386a4113d74b7285aaede5bb68ed0d9",
+      "players.json": "9936e8c5fa35df794bb147bbf3359b75b4f44290cc40a213bc3003807cce6b90",
+      "status.json": "7090819371a7801e54218d8f74de0b4fa38330fb61a0ca4007b8e9a14e1c991b",
+      "turn.md": "3f826d70c41ee11587fb69bb92d31c15f924de6b297a920eb47fb080f1147c35",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "autogm_run",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "launch",
+          "opus"
+        ],
+        {}
+      ],
+      [
+        [
+          "state"
+        ],
+        {}
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "gm",
+      "messages": [
+        {
+          "id": 1,
+          "kind": "turn",
+          "author": "",
+          "text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+          "round": 1,
+          "ts": 100,
+          "_public_text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает."
+        }
+      ],
+      "ready": [],
+      "rolls": [],
+      "next_id": 2,
+      "pending_turn": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+      "gm_error": null,
+      "gm_since": 100
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "841f874e58ebd98bac5319430b4a0e7f2386a4113d74b7285aaede5bb68ed0d9",
+      "players.json": "9936e8c5fa35df794bb147bbf3359b75b4f44290cc40a213bc3003807cce6b90",
+      "status.json": "7090819371a7801e54218d8f74de0b4fa38330fb61a0ca4007b8e9a14e1c991b",
+      "turn.md": "3f826d70c41ee11587fb69bb92d31c15f924de6b297a920eb47fb080f1147c35",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "retry",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "start_api_call"
+        ],
+        {}
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "gm",
+      "messages": [
+        {
+          "id": 1,
+          "kind": "turn",
+          "author": "",
+          "text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+          "round": 1,
+          "ts": 100,
+          "_public_text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает."
+        }
+      ],
+      "ready": [],
+      "rolls": [],
+      "next_id": 2,
+      "pending_turn": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+      "gm_error": null,
+      "gm_since": 100
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "841f874e58ebd98bac5319430b4a0e7f2386a4113d74b7285aaede5bb68ed0d9",
+      "players.json": "9936e8c5fa35df794bb147bbf3359b75b4f44290cc40a213bc3003807cce6b90",
+      "status.json": "7090819371a7801e54218d8f74de0b4fa38330fb61a0ca4007b8e9a14e1c991b",
+      "turn.md": "3f826d70c41ee11587fb69bb92d31c15f924de6b297a920eb47fb080f1147c35",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "campaign",
+    "token": "host",
+    "error": "Введите название кампании",
+    "code": 400,
+    "extra": {},
+    "events": [],
+    "state": {
+      "round": 1,
+      "phase": "gm",
+      "messages": [
+        {
+          "id": 1,
+          "kind": "turn",
+          "author": "",
+          "text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+          "round": 1,
+          "ts": 100,
+          "_public_text": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает."
+        }
+      ],
+      "ready": [],
+      "rolls": [],
+      "next_id": 2,
+      "pending_turn": "ХОД 1\n— Hero (Guest): в этот ход ничего не делает.\n— Host: в этот ход ничего не делает.",
+      "gm_error": null,
+      "gm_since": 100
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "Synthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "841f874e58ebd98bac5319430b4a0e7f2386a4113d74b7285aaede5bb68ed0d9",
+      "players.json": "9936e8c5fa35df794bb147bbf3359b75b4f44290cc40a213bc3003807cce6b90",
+      "status.json": "7090819371a7801e54218d8f74de0b4fa38330fb61a0ca4007b8e9a14e1c991b",
+      "turn.md": "3f826d70c41ee11587fb69bb92d31c15f924de6b297a920eb47fb080f1147c35",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3"
+    }
+  },
+  {
+    "path": "campaign",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "mark",
+          "init"
+        ],
+        {}
+      ],
+      [
+        [
+          "push",
+          "init",
+          {
+            "state": {
+              "round": 1,
+              "phase": "collect",
+              "campaign": "SecondSynthetic",
+              "reveal": null,
+              "reader": true,
+              "autogm_running": false,
+              "music": null,
+              "now": 100,
+              "pages": [],
+              "texts": [],
+              "chronicle": false,
+              "players": [
+                {
+                  "id": "g",
+                  "name": "Guest",
+                  "char": "Hero",
+                  "host": false,
+                  "ready": false
+                },
+                {
+                  "id": "h",
+                  "name": "Host",
+                  "char": "",
+                  "host": true,
+                  "ready": false
+                }
+              ],
+              "you": "h",
+              "is_host": true,
+              "host": {
+                "mode": "manual",
+                "has_key": true,
+                "autogm": "button",
+                "model": "Test",
+                "system": "Synthetic instructions",
+                "pending_turn": null,
+                "gm_error": null,
+                "busy": false,
+                "campaigns": [
+                  "SecondSynthetic",
+                  "Synthetic"
+                ],
+                "campaign_text": "# SecondSynthetic\n\nЗаметки хоста для мастера (необязательно). Правила, сейвы и лор мастер сам читает из папки этой кампании.\n",
+                "campaign_folder": "",
+                "links": [
+                  "http://127.0.0.1:8765/"
+                ]
+              }
+            },
+            "messages": [],
+            "more": 0,
+            "party": {},
+            "board": {
+              "on": false,
+              "id": 0,
+              "biome": "plain",
+              "w": 0,
+              "h": 0,
+              "tiles": "",
+              "props": [],
+              "ents": [],
+              "order": [],
+              "now": null,
+              "round": 0,
+              "marks": {},
+              "weather": "none",
+              "plans": {},
+              "fog": false,
+              "vis": "",
+              "seen": ""
+            }
+          }
+        ],
+        {
+          "token": "host"
+        }
+      ],
+      [
+        [
+          "push",
+          "init",
+          {
+            "state": {
+              "round": 1,
+              "phase": "collect",
+              "campaign": "SecondSynthetic",
+              "reveal": null,
+              "reader": true,
+              "autogm_running": false,
+              "music": null,
+              "now": 100,
+              "pages": [],
+              "texts": [],
+              "chronicle": false,
+              "players": [
+                {
+                  "id": "g",
+                  "name": "Guest",
+                  "char": "Hero",
+                  "host": false,
+                  "ready": false
+                },
+                {
+                  "id": "h",
+                  "name": "Host",
+                  "char": "",
+                  "host": true,
+                  "ready": false
+                }
+              ],
+              "you": "g",
+              "is_host": false
+            },
+            "messages": [],
+            "more": 0,
+            "party": {},
+            "board": {
+              "on": false,
+              "id": 0,
+              "biome": "plain",
+              "w": 0,
+              "h": 0,
+              "tiles": "",
+              "props": [],
+              "ents": [],
+              "order": [],
+              "now": null,
+              "round": 0,
+              "marks": {},
+              "weather": "none",
+              "plans": {},
+              "fog": false,
+              "vis": "",
+              "seen": ""
+            }
+          }
+        ],
+        {
+          "token": "guest"
+        }
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "SecondSynthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "0d17c8fcd0e6aded2bd9b87a1ee20800b300fe8cf5584dcce9a3f5a8b69286fc",
+      "players.json": "9936e8c5fa35df794bb147bbf3359b75b4f44290cc40a213bc3003807cce6b90",
+      "status.json": "ae87a3f331f3b636929cd2890f6cdc9e1335d56191081d71b189519d5af2babb",
+      "turn.md": "569c568a75cf5b3d895e342cf1531991aa076d32d8bc2a878ef3cf431b4e0e3b",
+      "campaigns/SecondSynthetic/campaign.md": "f1df21158d67dddec8501e0158f927cd86ee4c878f4deb7957bac75e87c7f6fd",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3",
+      "campaigns/Synthetic/session.json": "a2fd636a22e91a3021c73ff3258ce8e5361a1f0fa41dc6aeb6f55714d877b851"
+    }
+  },
+  {
+    "path": "kick",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "state"
+        ],
+        {}
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "guest": {
+        "id": "g",
+        "name": "Guest",
+        "char": "Hero"
+      },
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "SecondSynthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "0d17c8fcd0e6aded2bd9b87a1ee20800b300fe8cf5584dcce9a3f5a8b69286fc",
+      "players.json": "9936e8c5fa35df794bb147bbf3359b75b4f44290cc40a213bc3003807cce6b90",
+      "status.json": "ae87a3f331f3b636929cd2890f6cdc9e1335d56191081d71b189519d5af2babb",
+      "turn.md": "569c568a75cf5b3d895e342cf1531991aa076d32d8bc2a878ef3cf431b4e0e3b",
+      "campaigns/SecondSynthetic/campaign.md": "f1df21158d67dddec8501e0158f927cd86ee4c878f4deb7957bac75e87c7f6fd",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3",
+      "campaigns/Synthetic/session.json": "a2fd636a22e91a3021c73ff3258ce8e5361a1f0fa41dc6aeb6f55714d877b851"
+    }
+  },
+  {
+    "path": "kick",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "msg",
+          {
+            "id": 1,
+            "kind": "sys",
+            "author": "",
+            "text": "Guest удалён из игры.",
+            "round": 1,
+            "ts": 100,
+            "_public_text": "Guest удалён из игры."
+          }
+        ],
+        {}
+      ],
+      [
+        [
+          "push",
+          "bye",
+          {}
+        ],
+        {
+          "token": "guest"
+        }
+      ],
+      [
+        [
+          "state"
+        ],
+        {}
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [
+        {
+          "id": 1,
+          "kind": "sys",
+          "author": "",
+          "text": "Guest удалён из игры.",
+          "round": 1,
+          "ts": 100,
+          "_public_text": "Guest удалён из игры."
+        }
+      ],
+      "ready": [],
+      "rolls": [],
+      "next_id": 2,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "SecondSynthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "0d17c8fcd0e6aded2bd9b87a1ee20800b300fe8cf5584dcce9a3f5a8b69286fc",
+      "players.json": "b2abcf26b4680f2a74a91186beb8c5e04d20e398983e00e761843a8f599cfa73",
+      "status.json": "ae87a3f331f3b636929cd2890f6cdc9e1335d56191081d71b189519d5af2babb",
+      "turn.md": "569c568a75cf5b3d895e342cf1531991aa076d32d8bc2a878ef3cf431b4e0e3b",
+      "campaigns/SecondSynthetic/campaign.md": "f1df21158d67dddec8501e0158f927cd86ee4c878f4deb7957bac75e87c7f6fd",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3",
+      "campaigns/Synthetic/session.json": "a2fd636a22e91a3021c73ff3258ce8e5361a1f0fa41dc6aeb6f55714d877b851"
+    }
+  },
+  {
+    "path": "reset",
+    "token": "host",
+    "response": {
+      "ok": true
+    },
+    "events": [
+      [
+        [
+          "reset",
+          {}
+        ],
+        {}
+      ],
+      [
+        [
+          "mark",
+          "init"
+        ],
+        {}
+      ],
+      [
+        [
+          "state"
+        ],
+        {}
+      ]
+    ],
+    "state": {
+      "round": 1,
+      "phase": "collect",
+      "messages": [],
+      "ready": [],
+      "rolls": [],
+      "next_id": 1,
+      "pending_turn": null,
+      "gm_error": null
+    },
+    "players": {
+      "host": {
+        "id": "h",
+        "name": "Host",
+        "host": true
+      }
+    },
+    "config": {
+      "autogm": "button",
+      "autogm_model": "sonnet",
+      "autogm_cmd": "claude",
+      "autogm_timeout": 360,
+      "host_key": "HK",
+      "mode": "manual",
+      "api_key": "synthetic",
+      "model": "Test",
+      "system": "Synthetic instructions",
+      "campaign": "SecondSynthetic",
+      "port": 8765,
+      "llm_helpers": false,
+      "music": null
+    },
+    "files": {
+      "config.json": "0d17c8fcd0e6aded2bd9b87a1ee20800b300fe8cf5584dcce9a3f5a8b69286fc",
+      "players.json": "b2abcf26b4680f2a74a91186beb8c5e04d20e398983e00e761843a8f599cfa73",
+      "status.json": "ae87a3f331f3b636929cd2890f6cdc9e1335d56191081d71b189519d5af2babb",
+      "turn.md": "569c568a75cf5b3d895e342cf1531991aa076d32d8bc2a878ef3cf431b4e0e3b",
+      "campaigns/SecondSynthetic/campaign.md": "f1df21158d67dddec8501e0158f927cd86ee4c878f4deb7957bac75e87c7f6fd",
+      "campaigns/SecondSynthetic/session-19700101-060140.json": "d5dd21ca7941f40d45bdd007a84a410ece2196383681fe5d9b99e55ab20276b7",
+      "campaigns/Synthetic/campaign.json": "6fc58e7a27a0c11326bd780c348955cdb9dde473ca66dbd5f01a29f7e8afcc8f",
+      "campaigns/Synthetic/campaign.md": "30275d60e487a021cdb63f54bca2c1860ddbbfcbb7b8da8c654526ff51bbccb3",
+      "campaigns/Synthetic/session.json": "a2fd636a22e91a3021c73ff3258ce8e5361a1f0fa41dc6aeb6f55714d877b851"
+    }
+  }
+]

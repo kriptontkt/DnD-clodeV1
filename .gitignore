@@ -1,0 +1,32 @@
+# Local game data: allow only shared instructions, example and attributed SRD.
+/data/*
+!/data/МАСТЕРУ.md
+!/data/СТИЛЬ_МАСТЕРА.md
+!/data/ПРОЧТИ.txt
+!/data/config.example.json
+!/data/книги/
+/data/книги/*
+!/data/книги/ИСТОЧНИК_SRD.txt
+!/data/книги/ПРОЧТИ.txt
+!/data/книги/игрокам/
+!/data/книги/мастеру/
+/data/книги/игрокам/*
+/data/книги/мастеру/*
+!/data/книги/игрокам/SRD 5.2 — *.md
+!/data/книги/мастеру/SRD 5.2 — *.md
+/data_backup_*/
+/Claude outputs/
+/ПРАВКА_МАСТЕРА.md
+
+# Build products, logs and local credentials.
+.venv/
+build/
+dist/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.sqlite3*
+*.log
+.env
+.env.*
+!.env.example

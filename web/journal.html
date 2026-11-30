@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Журнал отряда</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Тот же тёмный атлас, что и карта: журнал наёмников — вкладки, карточки, доска с нитками */
+  --ink:#0b0f15; --panel:#141a23; --panel-2:#1b222d; --line:#2c3542;
+  --parch:#eadfc6; --muted:#a59c88; --gold:#d6a84c; --blood:#c2414b; --mana:#6f8fe0; --hp:#c2414b;
+  --paper:#e2d3ad; --paper-ink:#2b1f12;
+  --f-display:"Cormorant SC","Cormorant Garamond",Georgia,serif;
+  --f-body:"Alegreya",Georgia,"Times New Roman",serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--parch);font-family:var(--f-body);font-size:16px;line-height:1.45}
+a{color:var(--gold)}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 48px}
+header.top{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px}
+.top h1{margin:0;font-family:var(--f-display);font-weight:700;font-size:34px;letter-spacing:.06em;line-height:1}
+.top .sub{color:var(--muted);font-size:14px;margin-top:4px}
+.moon{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px 8px 8px}
+.moon svg{width:52px;height:52px;flex:none;filter:drop-shadow(0 0 10px rgba(255,80,60,.25))}
+.moon b{display:block;font-family:var(--f-display);font-size:17px;letter-spacing:.05em}
+.moon small{color:var(--muted)}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 18px}
+nav.tabs a{text-decoration:none;color:var(--parch);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:15px}
+nav.tabs a:hover{border-color:var(--gold)}
+nav.tabs a[aria-current="page"]{background:#3a2c12;border-color:var(--gold);color:#ffe2a0}
+nav.tabs a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+section.view{display:none}
+section.view.on{display:block}
+h2{font-family:var(--f-display);font-weight:700;letter-spacing:.05em;font-size:26px;margin:0 0 4px;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:700;letter-spacing:.05em;font-size:19px;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.chip{display:inline-block;font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:1px 9px;margin:0 4px 4px 0;background:var(--panel-2)}
+.chip.warn{border-color:#8a6a2a;color:#ffd890}
+.chip.bad{border-color:var(--blood);color:#ffb2b7}
+
+/* ---- Отряд ---- */
+.hero{padding:16px}
+.hero header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.hero h3{font-size:24px;margin:0}
+.hero .who{color:var(--muted);font-size:14px}
+.lvl{font-family:var(--f-display);font-weight:700;border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.bars{display:grid;gap:8px;margin:14px 0 10px}
+.bar{position:relative;height:22px;border-radius:6px;background:#0f141b;border:1px solid var(--line);overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;display:block}
+.bar.hp i{background:linear-gradient(90deg,#7d1f27,var(--hp))}
+.bar.mp i{background:linear-gradient(90deg,#2f4a9a,var(--mana))}
+.bar span{position:relative;z-index:1;display:flex;justify-content:space-between;padding:0 8px;font-size:13px;line-height:20px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.kv div{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:5px 6px;text-align:center}
+.kv small{display:block;color:var(--muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.kv b{font-variant-numeric:tabular-nums;font-size:17px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0 10px}
+.stats div{text-align:center;border-bottom:2px solid var(--line);padding:3px 0}
+.stats div.main{border-color:var(--gold)}
+.stats small{display:block;color:var(--muted);font-size:11.5px}
+.stats b{font-variant-numeric:tabular-nums}
+.stats em{font-style:normal;color:var(--muted);font-size:12px}
+.abil{margin-top:8px}
+.abil details{border-top:1px solid var(--line);padding:6px 0}
+.abil summary{cursor:pointer;display:flex;gap:8px;align-items:center;list-style:none}
+.abil summary::-webkit-details-marker{display:none}
+.abil summary::before{content:"▸";color:var(--muted);width:10px}
+.abil details[open] summary::before{content:"▾"}
+.cost{font-variant-numeric:tabular-nums;font-weight:700;background:#24304a;color:#c9d6ff;border-radius:6px;padding:0 7px;font-size:13px;min-width:56px;text-align:center}
+.abil ul{margin:6px 0 2px 18px;padding:0}
+.abil li{margin:3px 0}
+.note{color:var(--muted);font-size:13.5px}
+.status{margin:8px 0 0}
+/* Надрыв */
+.overdrive{margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#1d1418,#161a22);border:1px solid #4a2a30}
+.overdrive h4{margin:0 0 6px;font-family:var(--f-display);font-size:17px;letter-spacing:.05em;color:#ffb2b7}
+.overdrive label{display:flex;gap:10px;align-items:center;font-size:14px}
+.overdrive input[type=range]{flex:1;accent-color:var(--blood)}
+.overdrive output{font-variant-numeric:tabular-nums;font-weight:700;min-width:34px;text-align:right}
+.odres{margin-top:8px;font-size:14.5px}
+.odres .big{font-family:var(--f-display);font-size:19px;letter-spacing:.04em}
+.risk{height:8px;border-radius:99px;background:#2a1e22;overflow:hidden;margin:6px 0}
+.risk i{display:block;height:100%;background:linear-gradient(90deg,#3b8a5a,#d6a84c,#c2414b)}
+
+/* ---- Розыск ---- */
+.posters{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin:8px 0 22px}
+.poster{position:relative;background:var(--paper);color:var(--paper-ink);padding:16px 16px 18px;border-radius:3px;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:rotate(-1.2deg);font-family:var(--f-body)}
+.poster:nth-child(2){transform:rotate(1.4deg)}
+.poster::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 20% 10%,rgba(120,80,30,.18),transparent 55%),radial-gradient(ellipse at 90% 90%,rgba(90,50,20,.25),transparent 50%);pointer-events:none}
+.poster .nail{position:absolute;top:6px;left:50%;width:10px;height:10px;border-radius:50%;background:#555;box-shadow:inset -2px -2px 0 #222;transform:translateX(-50%)}
+.poster h4{margin:6px 0 2px;text-align:center;font-family:var(--f-display);font-weight:700;font-size:28px;letter-spacing:.12em}
+.poster .sil{display:block;margin:6px auto;width:150px;height:150px;background:#cdbb90;border:2px solid var(--paper-ink)}
+.poster .nm{text-align:center;font-weight:700;font-size:18px}
+.poster .crime{text-align:center;font-style:italic;font-size:14px;margin:4px 0}
+.poster .reward{text-align:center;font-family:var(--f-display);font-size:22px;font-weight:700;letter-spacing:.06em;margin-top:6px}
+.poster.ghost{opacity:.42;filter:grayscale(.6)}
+.poster.ghost::after{content:"черновик стражи — ещё не висит";position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-14deg);border:3px solid #7a1d22;color:#7a1d22;font-family:var(--f-display);font-weight:700;font-size:17px;padding:4px 10px;letter-spacing:.06em;white-space:nowrap;background:rgba(226,211,173,.6)}
+table.rep{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.rep{table-layout:fixed}
+table.rep th:first-child{width:46%}
+table.rep th,table.rep td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.rep th{font-weight:600;color:var(--muted);font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:10px;border-radius:2px;background:#232a35;display:block}
+.track.fame i.on{background:var(--gold)}
+.track.want i.on{background:var(--blood)}
+.track i.th{outline:1px dashed rgba(255,255,255,.25);outline-offset:1px}
+.fac{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center}
+.meter{display:flex;gap:3px}
+.meter i{width:18px;height:10px;border-radius:2px;background:#232a35;display:block}
+.meter i.neg{background:var(--blood)}
+.meter i.pos{background:#4f9a6a}
+.meter i.zero{background:#5a6170;width:4px}
+
+/* ---- Доска улик ---- */
+.board{position:relative;height:1950px;border-radius:12px;border:1px solid #3a2c1c;background:
+  radial-gradient(circle at 30% 20%,rgba(255,220,160,.06),transparent 40%),
+  repeating-linear-gradient(45deg,#2a1f15 0 3px,#271d14 3px 6px);overflow:hidden}
+.board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.board line{stroke:#b3262f;stroke-width:2;opacity:.75}
+.board line.hot{stroke:#ff4d57;stroke-width:3;opacity:1}
+.clue{position:absolute;width:210px;background:#efe3c4;color:#2b1f12;padding:10px 12px 10px;border-radius:2px;box-shadow:0 6px 16px rgba(0,0,0,.45);font-size:13.5px;line-height:1.35;cursor:default;transition:transform .15s}
+.clue::before{content:"";position:absolute;top:-6px;left:50%;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a8a,#a3141c);transform:translateX(-50%);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.clue b{display:block;font-family:var(--f-display);font-size:16px;letter-spacing:.03em;margin-bottom:3px}
+.clue:hover,.clue:focus{transform:scale(1.04);z-index:5;outline:none}
+.clue.dim{opacity:.45}
+.clue small{display:block;color:#6b5a3e;margin-top:4px;font-style:italic}
+
+/* ---- Задания ---- */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-bottom:22px}
+.quest{padding:14px 16px 12px;border-left:4px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.quest.main{border-left-color:var(--gold);background:linear-gradient(180deg,#1c1a14,#141a23 60%)}
+.quest.threat{border-left-color:var(--blood);background:linear-gradient(180deg,#1f1418,#141a23 60%)}
+.quest.personal{border-left-color:#b77fd0;background:linear-gradient(180deg,#1b1420,#141a23 60%)}
+.quest.side{border-left-color:#5a6170}
+.qhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.qtag{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.quest.main .qtag{color:var(--gold)} .quest.threat .qtag{color:#ff9aa2} .quest.personal .qtag{color:#e2b5f2}
+.quest h3{font-size:22px;margin:2px 0 0}
+.due{flex:none;text-align:center;border:1px solid var(--line);border-radius:10px;padding:4px 10px;background:var(--panel-2);min-width:78px}
+.due b{display:block;font-family:var(--f-display);font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}
+.due small{display:block;font-size:11.5px;color:var(--muted);line-height:1.2}
+.due.hot{border-color:var(--blood)} .due.hot b{color:#ff8a8a}
+.due.soon{border-color:#8a6a2a} .due.soon b{color:#ffd890}
+.qmeta{font-size:14px;color:var(--muted);display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.qmeta span:nth-child(odd){color:#7d8696;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;padding-top:2px}
+.qmeta span:nth-child(even){color:var(--parch)}
+ol.steps{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:4px}
+ol.steps li{display:grid;grid-template-columns:20px 1fr;gap:6px;font-size:14.5px;align-items:start}
+ol.steps li::before{content:"○";color:#5d6574;text-align:center}
+ol.steps li.done{color:var(--muted)} ol.steps li.done::before{content:"✓";color:#4f9a6a}
+ol.steps li.now{color:#ffe2a0;font-weight:600} ol.steps li.now::before{content:"▶";color:var(--gold);font-size:12px;padding-top:3px}
+.watch{border-top:1px dashed var(--line);padding-top:7px;font-size:13.5px}
+.watch b{font-family:var(--f-display);letter-spacing:.05em;font-size:14px;color:#ffb2b7;display:block;margin-bottom:2px}
+.watch ul{margin:0;padding-left:16px} .watch li{margin:2px 0}
+.qtails{display:grid;gap:8px}
+.tail{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line);font-size:14.5px}
+.tail .mk{color:#ffd890;font-weight:700}
+.tail small{display:block;color:var(--muted);font-size:13px}
+.doneq{display:grid;gap:6px}
+.doneq div{font-size:14.5px;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--line)}
+.doneq b{color:var(--parch);font-weight:600}
+.doneq s{text-decoration-color:#4f9a6a}
+/* ---- Кодекс ---- */
+.codex{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-bottom:22px}
+.cx{padding:11px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);position:relative;min-height:112px}
+.cx .n{font-family:var(--f-display);font-size:18px;font-weight:700;letter-spacing:.04em}
+.cx .t{color:var(--muted);font-size:13px}
+.cx .s{position:absolute;right:10px;top:10px}
+.cx.locked .q{color:#5d6574;letter-spacing:.2em}
+.cx.law{background:linear-gradient(180deg,#1b1420,#141a23)}
+.cx.law .n{color:#e9b7f0}
+.tails{font-variant-numeric:tabular-nums;font-family:var(--f-display);font-size:28px;color:#ff8a5a;line-height:1}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.person{padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.person b{font-family:var(--f-display);font-size:17px;letter-spacing:.03em}
+.person div{font-size:14px;color:var(--muted)}
+
+/* ---- Шпаргалка ---- */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.rules .card{padding:14px 16px}
+.rules table{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+.rules td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.rules td:first-child{white-space:nowrap;color:var(--gold);font-weight:600;width:1%}
+footer{margin-top:30px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:760px){
+  .top h1{font-size:28px}
+  .board{height:auto;padding:12px;display:grid;gap:12px}
+  .board svg{display:none}
+  .clue{position:static;width:auto}
+  .kv{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.clue2{background:#efe3c4;color:#2b1f12;padding:12px 14px;border-radius:2px;box-shadow:0 6px 16px rgba(0,0,0,.45);font-size:14px;line-height:1.4;position:relative}
+.clue2::before{content:"";position:absolute;top:-6px;left:50%;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a8a,#a3141c);transform:translateX(-50%)}
+.clue2 b{display:block;font-family:var(--f-display);font-size:17px;margin-bottom:3px}
+.clue2 small{display:block;color:#6b5a3e;margin-top:6px;font-style:italic}
+.clue2 .ln{margin-top:6px;font-size:12.5px;color:#7a1d22}
+.empty{color:var(--muted);font-style:italic;padding:30px 0;text-align:center}
+.items{margin:8px 0 0 18px;padding:0;font-size:14.5px}
+.items small{color:var(--muted)}
+.banner{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;max-width:340px}
+.banner b{display:block;font-family:var(--f-display);font-size:17px;letter-spacing:.05em}
+.banner small{color:var(--muted)}
+</style>
+</head>
+<body>
+<!-- Общий шаблон «Журнала отряда» DnD Local. Данные — journal.json в папке мира (ведёт мастер). -->
+<div class="wrap">
+<header class="top">
+  <div><h1 id="title">Журнал отряда</h1><div class="sub"><span id="party"></span><span id="when"></span></div></div>
+  <div class="banner" id="banner" hidden><b id="bannerT"></b><small id="bannerS"></small></div>
+</header>
+<nav class="tabs" id="tabs" aria-label="Разделы журнала"></nav>
+<div id="views"></div>
+<footer id="foot">Журнал ведёт мастер: пишется только то, что знают герои.</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const arr=v=>Array.isArray(v)?v:[];
+const mod=v=>{const m=Math.floor((v-10)/2);return (m>=0?'+':'')+m};
+const pct=a=>a&&a[1]?Math.max(0,Math.min(100,a[0]/a[1]*100)):0;
+function item(x){return typeof x==='string'?esc(x):esc(x.name||'')+(x.qty!=null&&x.qty!==1?' ×'+esc(x.qty):'')+(x.note?' <small>— '+esc(x.note)+'</small>':'')}
+function hero(h){
+  const bars=[['hp','HP',h.hp],['mp',h.manaLabel||'Мана',h.mana]].filter(b=>Array.isArray(b[2]));
+  return `<article class="card hero"><header><div><h3>${esc(h.name)}</h3><div class="who">${esc(h.who)}</div></div>${h.lvl!=null?`<span class="lvl">${esc(h.lvl)} ур.</span>`:''}</header>
+  ${bars.length?`<div class="bars">${bars.map(b=>`<div class="bar ${b[0]}"><i style="width:${pct(b[2])}%"></i><span><b>${b[1]}</b><b>${b[2][0]} / ${b[2][1]}</b></span></div>`).join('')}</div>`:''}
+  ${arr(h.kv).length?`<div class="kv">${h.kv.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>`:''}
+  ${arr(h.stats).length?`<div class="stats">${h.stats.map(([k,v])=>`<div class="${k===h.main?'main':''}"><small>${esc(k)}</small><b>${v}</b> <em>${mod(v)}</em></div>`).join('')}</div>`:''}
+  ${h.note?`<div class="note">${esc(h.note)}</div>`:''}
+  ${arr(h.status).length?`<div class="status">${h.status.map(s=>`<span class="chip warn">${esc(s)}</span>`).join('')}</div>`:''}
+  ${arr(h.abil).length?`<div class="abil">${h.abil.map(([c,list],i)=>`<details ${i<2?'open':''}><summary><span class="cost">${esc(c)}</span></summary><ul>${arr(list).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>`:''}
+  ${arr(h.items).length?`<details class="abil" open><summary><span class="cost">Вещи</span>${h.money?`<span class="note">${esc(h.money)}</span>`:''}</summary><ul class="items">${h.items.map(x=>`<li>${item(x)}</li>`).join('')}</ul></details>`:(h.money?`<div class="note">${esc(h.money)}</div>`:'')}
+  </article>`}
+function quest(q){
+  return `<article class="card quest ${esc(q.kind||'side')}"><div class="qhead"><div><div class="qtag">${esc(q.tag||'')}</div><h3>${esc(q.t)}</h3></div>${q.due?`<div class="due ${q.due.hot?'hot':''}"><b>${esc(q.due.n||'')}</b><small>${esc(q.due.what||'')}</small></div>`:''}</div>
+  <div class="qmeta">${q.giver?`<span>От кого</span><span>${esc(q.giver)}</span>`:''}${q.reward?`<span>Награда</span><span>${esc(q.reward)}</span>`:''}${q.terms?`<span>Условия</span><span>${esc(q.terms)}</span>`:''}</div>
+  ${arr(q.steps).length?`<ol class="steps">${q.steps.map(([s,t])=>`<li class="${esc(s)}">${esc(t)}</li>`).join('')}</ol>`:''}
+  ${arr(q.watch).length?`<div class="watch"><b>Держать в уме</b><ul>${q.watch.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:''}</article>`}
+function track(n,cls){let s='';for(let i=1;i<=10;i++)s+=`<i class="${i<=n?'on':''}"></i>`;return `<div class="track ${cls}">${s}</div>`}
+function meter(n){let s='';for(let i=-3;i<=3;i++){if(i===0){s+='<i class="zero"></i>';continue}s+=`<i class="${(i<0&&n<=i)?'neg':(i>0&&n>=i)?'pos':''}"></i>`}return `<div class="meter">${s}</div>`}
+const VIEWS=[
+ ['party','Отряд',J=>arr(J.heroes).length||arr(J.companions).length,J=>`<h2>Отряд</h2><p class="lead">Карточки на момент последней записи мастера.</p>
+   <div class="grid2">${arr(J.heroes).map(hero).join('')}</div>
+   ${arr(J.companions).length?`<h3 style="margin-top:18px">Спутники</h3><div class="people">${J.companions.map(c=>`<div class="person"><b>${esc(c.name)}</b><div>${esc(c.text)}</div></div>`).join('')}</div>`:''}
+   ${arr(J.notes).length?`<div class="grid2" style="margin-top:16px">${J.notes.map(n=>`<div class="card" style="padding:14px 16px"><h3>${esc(n.title)}</h3><ul style="margin:0;padding-left:18px">${arr(n.items).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>`:''}`],
+ ['quests','Задания',J=>arr(J.quests).length||arr(J.tails).length||arr(J.done).length,J=>`<h2>Задания</h2><p class="lead">Что вы взяли на себя и что тикает без вас.</p>
+   ${arr(J.quests).length?`<div class="qgrid">${J.quests.map(quest).join('')}</div>`:'<p class="empty">Взятых заданий пока нет.</p>'}
+   <div class="grid2">${arr(J.tails).length?`<div class="card" style="padding:14px 16px"><h3>Хвосты</h3><div class="qtails">${J.tails.map(([m,t,s])=>`<div class="tail"><span class="mk">${esc(m)}</span><div>${esc(t)}<small>${esc(s)}</small></div></div>`).join('')}</div></div>`:''}
+   ${arr(J.done).length?`<div class="card" style="padding:14px 16px"><h3>Выполнено и брошено</h3><div class="doneq">${J.done.map(([t,w,r])=>`<div><b><s>${esc(t)}</s></b> · ${esc(w)} — ${esc(r)}</div>`).join('')}</div></div>`:''}</div>`],
+ ['rep','Репутация',J=>arr(J.realms).length||arr(J.factions).length,J=>`<h2>Репутация</h2><p class="lead">Как к вам относятся державы и фракции.</p><div class="grid2">
+   ${arr(J.realms).length?`<div class="card" style="padding:14px 16px;overflow-x:auto"><h3>Державы</h3><table class="rep"><tr><th>Держава</th><th>Слава</th><th>Розыск</th></tr>${J.realms.map(r=>`<tr><td>${esc(r.name)}${r.note?`<div class="note">${esc(r.note)}</div>`:''}</td><td>${track(r.fame||0,'fame')}</td><td>${track(r.wanted||0,'want')}</td></tr>`).join('')}</table></div>`:''}
+   ${arr(J.factions).length?`<div class="card" style="padding:14px 16px"><h3>Фракции и люди</h3><div class="fac">${J.factions.map(f=>`<div>${esc(f.name)}${f.note?`<div class="note">${esc(f.note)}</div>`:''}</div>${meter(f.rel||0)}`).join('')}</div><p class="note" style="margin-top:10px">−3 — враг. 0 — не знают или всё равно. +3 — свои.</p></div>`:''}</div>`],
+ ['clues','Улики',J=>arr(J.clues).length,J=>{const by={};arr(J.clues).forEach(c=>by[c.id]=c);
+   return `<h2>Доска улик</h2><p class="lead">Всё, что вы узнали сами, и как это связано.</p><div class="cards">${J.clues.map(c=>`<div class="clue2"><b>${esc(c.t)}</b>${esc(c.text)}${c.src?`<small>${esc(c.src)}</small>`:''}${arr(c.links).length?`<div class="ln">↔ ${c.links.map(l=>esc(by[l]?by[l].t:l)).join(' · ')}</div>`:''}</div>`).join('')}</div>`}],
+ ['codex','Кодекс',J=>arr(J.codex).some(g=>arr(g.entries).length),J=>`<h2>Кодекс</h2><p class="lead">Люди, места и силы мира — то, что вы о них знаете.</p>${arr(J.codex).filter(g=>arr(g.entries).length).map(g=>`<h3>${esc(g.title)}</h3>${g.note?`<p class="note" style="margin:-4px 0 10px">${esc(g.note)}</p>`:''}<div class="people" style="margin-bottom:20px">${g.entries.map(e=>`<div class="person"><b>${esc(e.n)}</b>${e.s?` <span class="chip">${esc(e.s)}</span>`:''}<div>${esc(e.t)}</div></div>`).join('')}</div>`).join('')}`],
+ ['rules','Шпаргалка',J=>arr(J.rules).length,J=>`<h2>Шпаргалка</h2><p class="lead">Короткая выжимка из правил кампании.</p><div class="rules">${J.rules.map(c=>`<div class="card"><h3>${esc(c.title)}</h3><table>${arr(c.rows).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>`).join('')}</div>`]
+];
+function show(){const id=(location.hash||'').slice(1);const on=[...document.querySelectorAll('section.view')];const cur=on.find(s=>s.id==='v-'+id)||on[0];
+  on.forEach(s=>s.classList.toggle('on',s===cur));document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',cur&&a.getAttribute('href')==='#'+cur.id.slice(2)?'page':'false'))}
+function render(J){
+  document.title=$('#title').textContent=J.title||'Журнал отряда';
+  $('#party').textContent=J.party?J.party+' · ':'';$('#when').textContent=J.when||'';
+  if(J.banner){$('#banner').hidden=false;$('#bannerT').textContent=J.banner.title||'';$('#bannerS').textContent=J.banner.text||''}
+  const vs=VIEWS.filter(v=>v[2](J));
+  $('#tabs').innerHTML=vs.map(v=>`<a href="#${v[0]}">${v[1]}</a>`).join('');
+  $('#views').innerHTML=vs.length?vs.map(v=>`<section class="view" id="v-${v[0]}">${v[3](J)}</section>`).join(''):'<p class="empty">Мастер ещё заполняет журнал — разделы появятся по ходу игры.</p>';
+  show()}
+addEventListener('hashchange',show);
+fetch('/world/journal.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(render)
+  .catch(()=>{$('#views').innerHTML='<p class="empty">Журнал пока пуст — мастер заполнит его по ходу игры.</p>'});
+</script>
+</body>
+</html>

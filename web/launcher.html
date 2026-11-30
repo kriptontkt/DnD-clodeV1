@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>DnD Clode</title>
+<style>
+:root{--bg:#15131a;--panel:#1f1c27;--panel2:#292534;--line:#3a3548;--text:#e9e4f0;--dim:#9b93ad;--gold:#d9b25f;--green:#6fc38a;--red:#e07a7a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at top,#2a2436 0%,var(--bg) 70%);color:var(--text);font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.wrap{width:min(760px,94vw)}
+h1{font:700 34px/1 Georgia,"Times New Roman",serif;letter-spacing:.06em;margin:0 0 6px;text-align:center;background:linear-gradient(180deg,#f3d68c,#b98a35);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:var(--dim);margin-bottom:26px;font-size:13px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font:600 19px Georgia,serif;color:var(--gold)}
+.card p{margin:0;color:var(--dim);font-size:13px}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--gold)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--gold);color:#1b1608;border-color:var(--gold);font-weight:600}
+input{font:inherit;color:var(--text);background:#110f16;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input:focus{outline:none;border-color:var(--gold)}
+label{font-size:12px;color:var(--dim)}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1}
+.hosts{display:flex;flex-direction:column;gap:6px;min-height:42px}
+.host{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer}
+.host:hover{border-color:var(--gold)}
+.host b{font-weight:600}
+.host span{color:var(--dim);font-size:12px}
+.muted{color:var(--dim);font-size:12px}
+.err{color:var(--red);font-size:13px;min-height:18px}
+.path{font-size:12px;color:var(--dim);word-break:break-all;background:#110f16;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+#imp{display:none;margin-top:16px}
+#imp .list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#imp .list label{display:flex;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--text);cursor:pointer}
+.spin{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--gold);animation:p 1.2s infinite}
+@keyframes p{0%,100%{opacity:.25}50%{opacity:1}}
+.foot{text-align:center;margin-top:16px;color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>DnD Clode</h1>
+  <div class="sub">Мастер за ширмой, кубы честные. Хост ведёт игру, друзья подключаются.</div>
+  <div class="cards">
+    <div class="card">
+      <h2>Вести игру</h2>
+      <p>Этот компьютер — хост: здесь хранятся миры, сюда пишет мастер.</p>
+      <label>Папка с играми</label>
+      <div class="path" id="datadir">…</div>
+      <div class="row"><button id="pick">Другая папка…</button><label style="margin-left:auto">Порт</label><input id="port" style="width:90px;flex:none" value="8765"></div>
+      <button class="primary" id="host">Начать</button>
+      <div class="err" id="herr"></div>
+    </div>
+    <div class="card">
+      <h2>Подключиться</h2>
+      <p>Игры в вашей сети и в Radmin VPN / Hamachi находятся сами.</p>
+      <div class="hosts" id="hosts"><span class="muted"><span class="spin"></span> Ищу игры…</span></div>
+      <label>Или адрес хоста вручную (например 26.12.34.56 или 26.12.34.56:8765)</label>
+      <div class="row"><input id="addr" placeholder="IP хоста"><button id="join">Войти</button></div>
+      <div class="err" id="jerr"></div>
+    </div>
+  </div>
+  <div class="card" id="imp">
+    <h2>Перенести миры со старого сайта</h2>
+    <p id="impsrc"></p>
+    <div class="list" id="implist"></div>
+    <div class="row"><label style="color:var(--text)"><input type="checkbox" id="impover" style="width:auto"> заменять уже перенесённые (их чат в программе будет взят заново из сайта)</label></div>
+    <div class="row"><button class="primary" id="impgo">Перенести отмеченные</button><button id="impother">Другая папка…</button><span class="muted" id="impres"></span></div>
+  </div>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let info=null;
+function api(){return window.pywebview.api}
+async function load(){
+  info=await api().info();
+  $('datadir').textContent=info.data_dir;$('port').value=info.port;
+  $('foot').textContent='версия '+info.version+(info.recent.length?' · недавние: '+info.recent.join(', '):'');
+  if(info.recent.length&&!$('addr').value)$('addr').value=info.recent[0];
+  showImport(info.import_src,info.import_list);
+}
+function showImport(src,list){
+  if(!src||!list||!list.length){$('imp').style.display='none';return}
+  $('imp').style.display='flex';$('impsrc').textContent='Найдена папка: '+src;$('imp').dataset.src=src;
+  const box=$('implist');box.innerHTML='';
+  list.forEach(c=>{const l=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.style.width='auto';
+    cb.checked=!c.exists;cb.value=c.name;l.appendChild(cb);l.appendChild(document.createTextNode(c.name+(c.exists?' (уже есть)':'')));box.appendChild(l)})
+}
+$('pick').onclick=async()=>{const d=await api().pick_folder();if(d){info=await api().set_data_dir(d);load()}};
+$('impother').onclick=async()=>{const r=await api().pick_import();if(r)showImport(r.src,r.list)};
+$('impgo').onclick=async()=>{
+  const names=[...$('implist').querySelectorAll('input:checked')].map(x=>x.value);
+  if(!names.length){$('impres').textContent='ничего не отмечено';return}
+  $('impgo').disabled=true;$('impres').textContent='переношу…';
+  try{const r=await api().import_campaigns($('imp').dataset.src,names,$('impover').checked);
+    $('impres').textContent=r.map(x=>x.name+': '+x.status).join(' · ');load()}
+  catch(e){$('impres').textContent='ошибка: '+e}
+  $('impgo').disabled=false};
+$('host').onclick=async()=>{
+  $('herr').textContent='';$('host').disabled=true;$('host').textContent='Запускаю…';
+  const r=await api().host(+$('port').value||8765);
+  if(!r.ok){$('herr').textContent=r.error;$('host').disabled=false;$('host').textContent='Начать'}};
+async function join(addr,skip){
+  $('jerr').textContent='';$('join').disabled=true;
+  const r=await api().join(addr,!!skip);
+  if(r.ok)return;
+  $('join').disabled=false;
+  if(r.update){const u=r.update,box=$('jerr');box.innerHTML='';
+    box.appendChild(document.createTextNode(`У хоста программа новее: ${u.version} (у вас ${u.mine}). `));
+    if(u.url){const d=document.createElement('button');d.textContent='Скачать новую';d.style.margin='6px 6px 0 0';
+      d.onclick=()=>{api().download(u.url);box.textContent='Скачивается в браузере. Распакуйте архив поверх этой папки и запустите DnD.exe заново.'};box.appendChild(d)}
+    const p=document.createElement('button');p.textContent='Играть так';p.style.marginTop='6px';p.onclick=()=>join(addr,true);box.appendChild(p);return}
+  $('jerr').textContent=r.error}
+$('join').onclick=()=>join($('addr').value);
+$('addr').onkeydown=e=>{if(e.key==='Enter')join($('addr').value)};
+async function poll(){
+  try{const hs=await api().hosts();const box=$('hosts');
+    if(!hs.length){box.innerHTML='<span class="muted"><span class="spin"></span> Ищу игры… (если не находит — введите адрес вручную)</span>'}
+    else{box.innerHTML='';hs.forEach(h=>{const d=document.createElement('div');d.className='host';
+      d.innerHTML='<div><b></b><br><span></span></div><button>Войти</button>';
+      d.querySelector('b').textContent=(h.campaign||'Игра')+' — '+(h.host||'хост');
+      d.querySelector('span').textContent=h.ip+':'+h.port+(h.players?' · в игре: '+h.players:'');
+      d.onclick=()=>join(h.ip+':'+h.port);box.appendChild(d)})}}catch(e){}
+  setTimeout(poll,1500)}
+window.addEventListener('pywebviewready',()=>{load();poll()});
+</script>
+</body>
+</html>

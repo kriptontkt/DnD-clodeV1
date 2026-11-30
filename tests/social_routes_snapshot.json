@@ -1,0 +1,1803 @@
+{
+  "react": [
+    {
+      "error": "Сессия не найдена, войдите заново",
+      "code": 401,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "re": {
+            "🔥": [
+              "Guest"
+            ]
+          }
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "react",
+          {
+            "id": 1,
+            "re": {
+              "🔥": [
+                "Guest"
+              ]
+            }
+          }
+        ],
+        [
+          "save"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "re": {}
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "react",
+          {
+            "id": 1,
+            "re": {}
+          }
+        ],
+        [
+          "save"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "error": "Сообщение не найдено",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "re": {}
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "error": "Нет такой реакции",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "re": {}
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    }
+  ],
+  "fun": [
+    {
+      "error": "Сессия не найдена, войдите заново",
+      "code": 401,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {
+        "guest": 100
+      },
+      "calls": [
+        [
+          "fun",
+          {
+            "kind": "poke",
+            "v": "hi",
+            "to": "h",
+            "from": "g",
+            "name": "Hero (Guest)"
+          }
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "error": "Не так часто :)",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {
+        "guest": 100
+      },
+      "calls": [],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {
+        "guest": 100,
+        "host": 100
+      },
+      "calls": [
+        [
+          "fun",
+          {
+            "kind": "emoji",
+            "v": "",
+            "to": "",
+            "from": "h",
+            "name": "Host"
+          }
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "error": "Нет такого прикола",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {
+        "guest": 100,
+        "host": 100
+      },
+      "calls": [],
+      "notes": null
+    }
+  ],
+  "poll": [
+    {
+      "error": "Сессия не найдена, войдите заново",
+      "code": 401,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        },
+        {
+          "id": 4,
+          "kind": "poll",
+          "author": "Hero (Guest)",
+          "text": "Where?",
+          "round": 1,
+          "ts": 100,
+          "opts": [
+            "East",
+            "West"
+          ],
+          "votes": {},
+          "pid": "g",
+          "_public_text": "Where?"
+        }
+      ],
+      "next_id": 5,
+      "cooldown": {},
+      "calls": [
+        [
+          "msg",
+          {
+            "id": 4,
+            "kind": "poll",
+            "author": "Hero (Guest)",
+            "text": "Where?",
+            "round": 1,
+            "ts": 100,
+            "opts": [
+              "East",
+              "West"
+            ],
+            "votes": {},
+            "pid": "g",
+            "_public_text": "Where?"
+          }
+        ],
+        [
+          "save"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        },
+        {
+          "id": 4,
+          "kind": "poll",
+          "author": "Hero (Guest)",
+          "text": "Where?",
+          "round": 1,
+          "ts": 100,
+          "opts": [
+            "East",
+            "West"
+          ],
+          "votes": {},
+          "pid": "g",
+          "_public_text": "Where?"
+        },
+        {
+          "id": 5,
+          "kind": "poll",
+          "author": "Host",
+          "text": "When?",
+          "round": 1,
+          "ts": 100,
+          "opts": [
+            "Now",
+            "Later"
+          ],
+          "votes": {},
+          "pid": "h",
+          "_public_text": "When?"
+        }
+      ],
+      "next_id": 6,
+      "cooldown": {},
+      "calls": [
+        [
+          "msg",
+          {
+            "id": 5,
+            "kind": "poll",
+            "author": "Host",
+            "text": "When?",
+            "round": 1,
+            "ts": 100,
+            "opts": [
+              "Now",
+              "Later"
+            ],
+            "votes": {},
+            "pid": "h",
+            "_public_text": "When?"
+          }
+        ],
+        [
+          "save"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "error": "Нужен вопрос и хотя бы два варианта",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        },
+        {
+          "id": 4,
+          "kind": "poll",
+          "author": "Hero (Guest)",
+          "text": "Where?",
+          "round": 1,
+          "ts": 100,
+          "opts": [
+            "East",
+            "West"
+          ],
+          "votes": {},
+          "pid": "g",
+          "_public_text": "Where?"
+        },
+        {
+          "id": 5,
+          "kind": "poll",
+          "author": "Host",
+          "text": "When?",
+          "round": 1,
+          "ts": 100,
+          "opts": [
+            "Now",
+            "Later"
+          ],
+          "votes": {},
+          "pid": "h",
+          "_public_text": "When?"
+        }
+      ],
+      "next_id": 6,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    }
+  ],
+  "delpoll": [
+    {
+      "error": "Сессия не найдена, войдите заново",
+      "code": 401,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "error": "Удалить голосование может только хост или тот, кто его создал",
+      "code": 403,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "del",
+          {
+            "id": 1
+          }
+        ],
+        [
+          "save"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "del",
+          {
+            "id": 2
+          }
+        ],
+        [
+          "save"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "error": "Голосование не найдено",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    }
+  ],
+  "vote": [
+    {
+      "error": "Сессия не найдена, войдите заново",
+      "code": 401,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "votes": {
+            "0": [
+              "Guest"
+            ]
+          }
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "vote",
+          {
+            "id": 1,
+            "votes": {
+              "0": [
+                "Guest"
+              ]
+            }
+          }
+        ],
+        [
+          "save"
+        ],
+        [
+          "write_turn_file"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "votes": {
+            "1": [
+              "Guest"
+            ]
+          }
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "vote",
+          {
+            "id": 1,
+            "votes": {
+              "1": [
+                "Guest"
+              ]
+            }
+          }
+        ],
+        [
+          "save"
+        ],
+        [
+          "write_turn_file"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "votes": {}
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "vote",
+          {
+            "id": 1,
+            "votes": {}
+          }
+        ],
+        [
+          "save"
+        ],
+        [
+          "write_turn_file"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "votes": {}
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]",
+          "votes": {
+            "1": [
+              "Host"
+            ]
+          }
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "vote",
+          {
+            "id": 3,
+            "votes": {
+              "1": [
+                "Host"
+              ]
+            }
+          }
+        ],
+        [
+          "save"
+        ],
+        [
+          "write_turn_file"
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "error": "Нет такого варианта",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "votes": {}
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]",
+          "votes": {
+            "1": [
+              "Host"
+            ]
+          }
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "error": "Нет такого варианта",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "votes": {}
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]",
+          "votes": {
+            "1": [
+              "Host"
+            ]
+          }
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "error": "Сообщение не найдено",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g",
+          "votes": {}
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]",
+          "votes": {
+            "1": [
+              "Host"
+            ]
+          }
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    }
+  ],
+  "typing": [
+    {
+      "error": "Сессия не найдена, войдите заново",
+      "code": 401,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "typing",
+          {
+            "from": "g",
+            "name": "Hero (Guest)"
+          }
+        ]
+      ],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "typing",
+          {
+            "from": "h",
+            "name": "Host"
+          }
+        ]
+      ],
+      "notes": null
+    }
+  ],
+  "notes": [
+    {
+      "error": "Сессия не найдена, войдите заново",
+      "code": 401,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "response": {
+        "shared": "",
+        "mine": "",
+        "by": "",
+        "version": 0,
+        "mine_version": 0,
+        "campaign": "Synthetic"
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": null
+    },
+    {
+      "response": {
+        "ok": true,
+        "version": 1
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": {
+        "shared": "",
+        "personal": {
+          "Guest": "private"
+        },
+        "personal_version": {
+          "Guest": 1
+        },
+        "personal_by": {
+          "Guest": "Guest"
+        }
+      }
+    },
+    {
+      "response": {
+        "shared": "",
+        "mine": "",
+        "by": "",
+        "version": 0,
+        "mine_version": 0,
+        "campaign": "Synthetic"
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": {
+        "shared": "",
+        "personal": {
+          "Guest": "private"
+        },
+        "personal_version": {
+          "Guest": 1
+        },
+        "personal_by": {
+          "Guest": "Guest"
+        }
+      }
+    },
+    {
+      "response": {
+        "ok": true,
+        "version": 1
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "notes",
+          {
+            "shared": "public",
+            "by": "Host",
+            "from": "h",
+            "version": 1,
+            "campaign": "Synthetic"
+          }
+        ]
+      ],
+      "notes": {
+        "shared": "public",
+        "personal": {
+          "Guest": "private"
+        },
+        "personal_version": {
+          "Guest": 1
+        },
+        "personal_by": {
+          "Guest": "Guest"
+        },
+        "shared_by": "Host",
+        "shared_version": 1
+      }
+    },
+    {
+      "response": {
+        "ok": true,
+        "version": 2
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [
+        [
+          "notes",
+          {
+            "shared": "public\n\npinned",
+            "by": "Guest",
+            "from": "",
+            "version": 2,
+            "campaign": "Synthetic"
+          }
+        ]
+      ],
+      "notes": {
+        "shared": "public\n\npinned",
+        "personal": {
+          "Guest": "private"
+        },
+        "personal_version": {
+          "Guest": 1
+        },
+        "personal_by": {
+          "Guest": "Guest"
+        },
+        "shared_by": "Guest",
+        "shared_version": 2
+      }
+    },
+    {
+      "error": "Заметку уже изменили",
+      "code": 409,
+      "extra": {
+        "conflict": true,
+        "version": 2,
+        "text": "public\n\npinned",
+        "by": "Guest"
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": {
+        "shared": "public\n\npinned",
+        "personal": {
+          "Guest": "private"
+        },
+        "personal_version": {
+          "Guest": 1
+        },
+        "personal_by": {
+          "Guest": "Guest"
+        },
+        "shared_by": "Guest",
+        "shared_version": 2
+      }
+    },
+    {
+      "error": "Плохая версия заметки",
+      "code": 400,
+      "extra": {},
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": {
+        "shared": "public\n\npinned",
+        "personal": {
+          "Guest": "private"
+        },
+        "personal_version": {
+          "Guest": 1
+        },
+        "personal_by": {
+          "Guest": "Guest"
+        },
+        "shared_by": "Guest",
+        "shared_version": 2
+      }
+    },
+    {
+      "error": "Кампания сменилась — заметка не сохранена, черновик остался у вас",
+      "code": 409,
+      "extra": {
+        "campaign_changed": true,
+        "campaign": "Synthetic"
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": {
+        "shared": "public\n\npinned",
+        "personal": {
+          "Guest": "private"
+        },
+        "personal_version": {
+          "Guest": 1
+        },
+        "personal_by": {
+          "Guest": "Guest"
+        },
+        "shared_by": "Guest",
+        "shared_version": 2
+      }
+    },
+    {
+      "response": {
+        "shared": "public\n\npinned",
+        "mine": "private",
+        "by": "Guest",
+        "version": 2,
+        "mine_version": 1,
+        "campaign": "Synthetic"
+      },
+      "messages": [
+        {
+          "id": 1,
+          "kind": "poll",
+          "opts": [
+            "A",
+            "B"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 2,
+          "kind": "poll",
+          "opts": [
+            "C",
+            "D"
+          ],
+          "pid": "g"
+        },
+        {
+          "id": 3,
+          "kind": "gm",
+          "text": "[[vote: A | B]]"
+        }
+      ],
+      "next_id": 4,
+      "cooldown": {},
+      "calls": [],
+      "notes": {
+        "shared": "public\n\npinned",
+        "personal": {
+          "Guest": "private"
+        },
+        "personal_version": {
+          "Guest": 1
+        },
+        "personal_by": {
+          "Guest": "Guest"
+        },
+        "shared_by": "Guest",
+        "shared_version": 2
+      }
+    }
+  ]
+}
