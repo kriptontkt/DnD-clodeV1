@@ -3,6 +3,8 @@ import json
 import os
 import shutil
 import sys
+import tempfile
+from datetime import datetime
 
 APP_NAME = "DnDClode"
 VERSION = "0.3.0"
@@ -69,16 +71,31 @@ def ensure_data(data_dir):
     dst_tools = os.path.join(data_dir, "tools")
     if os.path.isdir(src_tools):
         os.makedirs(dst_tools, exist_ok=True)
+        backup = None
         for fn in os.listdir(src_tools):
             src = os.path.join(src_tools, fn)
             if fn.startswith((".", "__")) or not os.path.isfile(src):   # __pycache__ и папки — не инструменты
                 continue
             dst = os.path.join(dst_tools, fn)
-            if not os.path.exists(dst):       # правки мастера в инструментах не затираем
+            try:
+                if os.path.exists(dst):
+                    with open(src, "rb") as reference, open(dst, "rb") as installed:
+                        if reference.read() == installed.read():
+                            continue
+                    if backup is None:
+                        stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+                        backup = tempfile.mkdtemp(prefix=f"_old_{stamp}_", dir=dst_tools)
+                    shutil.copy2(dst, os.path.join(backup, fn))
+                fd, tmp = tempfile.mkstemp(prefix=".tool-", dir=dst_tools)
+                os.close(fd)
                 try:
-                    shutil.copy2(src, dst)
-                except OSError as e:
-                    print("Инструмент мастера не скопирован:", fn, e)
+                    shutil.copy2(src, tmp)
+                    os.replace(tmp, dst)
+                finally:
+                    if os.path.exists(tmp):
+                        os.unlink(tmp)
+            except OSError as e:
+                print("Инструмент мастера не скопирован:", fn, e)
     style = os.path.join(res, "СТИЛЬ_МАСТЕРА.md")
     if os.path.isfile(style) and not os.path.exists(os.path.join(data_dir, "СТИЛЬ_МАСТЕРА.md")):
         shutil.copy2(style, os.path.join(data_dir, "СТИЛЬ_МАСТЕРА.md"))

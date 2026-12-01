@@ -287,7 +287,8 @@ def world_hard_denied(rel, root):
                 or HIDDEN_RE.search(rel) or HIDDEN_RE.search(canonical)
                 or (canonical.lower().endswith(TEXT_EXT)
                     and (SAVE_RE.search(rel) or SAVE_RE.search(canonical)))
-                or canonical.lower() in ("campaign.md", "public.json"))
+                or canonical.lower() in ("campaign.md", "public.json")
+                or os.path.basename(canonical).lower() == "world_gm.json")
 
 
 def _public_stamp(root):
@@ -340,6 +341,8 @@ def world_access(rel, root=None, patterns=_READ_PUBLIC, warn=True):
     name = canonical.lower()
     if not os.path.isfile(full):
         return None
+    if os.path.basename(name) == "world.json":
+        return ("world", full, "application/json; charset=utf-8") if name == "world.json" else None
     if name in ("party.json", "journal.json", "chronicle.json"):
         return ("party" if name == "party.json" else "file", full,
                 "application/json; charset=utf-8")
@@ -348,6 +351,8 @@ def world_access(rel, root=None, patterns=_READ_PUBLIC, warn=True):
         return None
     if patterns is _READ_PUBLIC:
         patterns = _public_patterns(root)
+    if patterns is None and name.endswith((".html", ".htm")) and "журнал" in os.path.basename(name):
+        return None
     if patterns is None:
         if warn and root not in _world_warning_roots:
             _world_warning_roots.add(root)
@@ -378,6 +383,7 @@ def world_pages(exts=(".html", ".htm")):
 def _world_pages(exts=(".html", ".htm")):
     """Открытые файлы мира для игроков: HTML — вкладки рядом с чатом, тексты — вкладка «Файлы»."""
     root, pages = world_root(), []
+    html = exts == (".html", ".htm")
     for dp, dns, fns in os.walk(root):
         dns[:] = sorted(d for d in dns if not d.startswith("."))
         if dp[len(root):].count(os.sep) >= 3:
@@ -385,9 +391,11 @@ def _world_pages(exts=(".html", ".htm")):
         for fn in sorted(fns):
             rel = os.path.relpath(os.path.join(dp, fn), root).replace(os.sep, "/")
             if fn.lower().endswith(exts) and world_access(rel, root=root):
-                pages.append({"path": nfc(rel), "title": os.path.splitext(nfc(fn))[0].replace("_", " ")})
-    if exts == (".html", ".htm") and world_access("journal.json", root=root) \
-            and not any("журнал" in p["title"].lower() for p in pages):
+                title = os.path.splitext(nfc(fn))[0].replace("_", " ")
+                if html and "журнал" in title.lower():
+                    title = "Журнал (старый)"
+                pages.append({"path": nfc(rel), "title": title})
+    if html and world_access("journal.json", root=root):
         pages.insert(0, {"path": "#journal", "title": "Журнал отряда"})
     return pages[:40]
 
@@ -421,7 +429,17 @@ def folder_manifest():
     newest = max(saves, key=save_key)[0] if saves else None
     if not files:
         return ["(в папке кампании нет материалов — мастер работает только по описанию выше)"]
-    lines = [f"Папка игры: {shown}", "",
+    if config.get("autogm", "auto") != "off":
+        # Автомастер: каждый запуск — продолжение, а не «первый ответ». Полное изучение папки
+        # на каждом ходу раздувало ход до сотен тысяч токенов.
+        lines = [f"Папка игры: {shown}", "",
+                 "АВТОМАСТЕР: папку целиком НЕ изучать и конспект НЕ переписывать — всё для хода уже в этом файле.",
+                 "Нужна деталь — python tools/gm.py search <файл> <слово> или tail <файл> 40.",
+                 "Файлы больше ~60 КБ целиком не открывать. Список файлов (для поиска):", ""]
+    else:
+        lines = None
+    if lines is None:
+        lines = [f"Папка игры: {shown}", "",
              "ПЕРЕД ПЕРВЫМ ОТВЕТОМ в этом мире мастер сам изучает папку и продолжает с последней сцены сейва.",
              "Если есть КОНСПЕКТ МАСТЕРА и он новее правил/лора/скрытого — читать только его и ТЕКУЩИЙ СЕЙВ,",
              "а полные файлы открывать точечно (поиском), когда нужна деталь. Если конспекта нет или он устарел —",
@@ -443,6 +461,8 @@ def folder_manifest():
             tags.append("НЕ ОПУБЛИКОВАНО ИГРОКАМ")
         if not rel.lower().endswith(TEXT_EXT):
             tags.append("не текст, читать не обязательно")
+        elif size > 60 * 1024:
+            tags.append("БОЛЬШОЙ — целиком не читать, только gm.py search/tail")
         lines.append(f"- {rel} ({max(1, size // 1024)} КБ, изменён {time.strftime('%Y-%m-%d %H:%M', time.localtime(mt))})"
                      + (" [" + "; ".join(tags) + "]" if tags else ""))
     return lines
@@ -566,9 +586,27 @@ def save(strict=False):
             raise OSError(str(e)) from e
 
 
+WORLD_CREATION_GUIDE = (
+    "## СОЗДАНИЕ НОВОГО МИРА",
+    "Если в turn.md отмечено создание нового мира, сначала прочитай анкеты и пожелания игроков.",
+    "До написания лора вызови python tools/gm.py worldgen с параметрами по пожеланиям:",
+    "  --size small|medium|large, --countries MIN MAX (5–12), --sea normal|water|land|archipelago,",
+    "  --climate normal|cold|hot|dry|wet, --danger low|normal|high, --seed необязательно.",
+    "По сводке карты используй те же названия стран, столиц и городов. Развивай шаблонные описания в лоре, географию и названия сохраняй.",
+    "Если карта уже создана хостом, получи её сводку через python tools/gm.py worldgen --summary. Не перегенерируй её.",
+    "После генерации выполни python tools/gm.py world brief; по пожеланиям игроков оживи описания стран и столиц через world set (только эти объекты на создании мира).",
+    "Переименовывай только ID, которых ещё нет в строке «Открыто игрокам» из world brief. Открытые игрокам названия не менять.",
+    "По ходу игры смотри раздел «Впереди» в turn.md и оживляй не больше 1–3 ближайших объектов за ход командами world show/set.",
+    "Для точек интереса рядом с отрядом заранее добавляй тайну командой world secret. Тайна хранится только в world_gm.json; в публичный desc её не помещай.",
+    "Команды мира: python tools/gm.py world brief | show <id> | set <id> name=… desc=… [ruler=… character=… resources=…] | secret <id> \"текст\".",
+    "Если лор уже написан или это существующая кампания без отметки создания мира, не запускай генерацию автоматически.",
+)
+
+
 GUIDE_LINES = [
     "# МАСТЕРУ — постоянная инструкция (читать один раз за сессию)", "",
     autogm.BACKGROUND_GUIDE, "",
+    *WORLD_CREATION_GUIDE, "",
     "Ход, заявки игроков и строка-заголовок ответа — в turn.md (читать каждый ход).",
     "Стиль ответов — СТИЛЬ_МАСТЕРА.md в папке программы (читать один раз до первого хода).", "",
     "## БЫСТРЫЙ ХОД (цель — 3–4 действия мастера на ход)",
@@ -588,7 +626,7 @@ GUIDE_LINES = [
     "     quest \"Держать небо\" done=\"луну толкнули\"  ·  quest \"Найти мать\" new kind=personal tag=\"Личное\"",
     "     quest \"Держать небо\" tag=\"Отложено\"  ·  quest \"…\" step=\"Добрались до храма\" state=done  ·  fail=\"…\"",
     "     clue \"Ошейник\" text=\"знак как у культа\" src=\"Ход 118\"  ·  when \"День 19 · утро\" — ЖУРНАЛ (journal.json),",
-    "       применяется при публикации. Журнал руками не переписывать — только эти команды или правка journal.json.",
+    "       применяется при публикации. Журнал ведётся только в journal.json (команды движка quest/clue или правка файла), экран обновится сам.",
     "     place \"Мельница · Серый Брод\" scene=plain title=\"День 18 · вечер · у мельницы\" — ОТРЯД СМЕНИЛ МЕСТО:",
     "       плашка при входе, заголовок и фон у игроков. Без этой строки у них остаётся старое место!",
     "     npc Йенна icon=🦊 d=\"лиса\" — новый важный NPC: имя будет цветным в тексте (Пацци читает вслух — так легче).",
@@ -796,6 +834,9 @@ def write_turn_file():
         "", "## Последние события в чате (старые — выше)", "",
         "(ранние — выжимкой: у ответов мастера начало … конец; полный текст — replies/archive и сейв; "
         "последний ответ и текущий ход — целиком)", ""]
+    if (state["round"] == 1 and campaign_meta().get("create_world")
+            and not any(m["kind"] == "gm" for m in state["messages"])):
+        lines[5:5] = [*WORLD_CREATION_GUIDE, ""]
     recent = hist[-HIST_TOTAL:]
     full_from = max(0, len(recent) - HIST_FULL)
     sums = sidekick.summaries(store, config["campaign"])
@@ -835,6 +876,7 @@ def write_turn_file():
     last_gm = next((m["id"] for m in reversed(state["messages"]) if m["kind"] == "gm"), None)
     lines += sidekick.chron_lines(store, config["campaign"], last_gm)
     lines += world_lines()
+    lines += world_ahead_lines()
     if waiting:
         lines += recall_hints(hist)
     lines += ["## Текущий ход — на него нужен ответ", "",
@@ -1109,10 +1151,73 @@ def process_reply_file(sig):
         return "published", ""
 
 
+_journal_stamps = {}
+_journal_version = 0
+_world_stamps = {}
+_world_version = 0
+
+
+def check_world_changes(*, prime=False):
+    """Publish an ID-free world refresh event when public or GM world files change."""
+    global _world_version
+    root = os.path.realpath(cdir())
+    key = (config["campaign"], root)
+    stamps = []
+    for rel in ("world.json", os.path.join("99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ", "world_gm.json")):
+        path = os.path.join(root, rel)
+        try:
+            st = os.stat(path)
+            stamp = (st.st_mtime_ns, st.st_size, st.st_ino)
+        except OSError:
+            stamp = None
+        stamps.append(stamp)
+    stamps = tuple(stamps)
+    before = _world_stamps.get(key)
+    _world_stamps[key] = stamps
+    if prime or stamps == before:
+        return False
+    _world_version += 1
+    send_all("world", {"version": _world_version})
+    _pages_cache.clear()
+    if before is None or (before[0] is None) != (stamps[0] is None):
+        broadcast_state()
+    return True
+
+
+def check_journal_changes(*, prime=False):
+    """Called under game.lock by engine writes and the existing file watcher."""
+    global _journal_version
+    world = (config["campaign"], os.path.realpath(world_root()))
+    changed = False
+    presence_changed = False
+    for event in ("journal", "chronicle"):
+        access = world_access(event + ".json", root=world[1])
+        try:
+            st = os.stat(access[1]) if access else None
+        except OSError:
+            st = None
+        stamp = (st.st_mtime_ns, st.st_size, st.st_ino) if st else None
+        key = (*world, event)
+        before = _journal_stamps.get(key)
+        _journal_stamps[key] = stamp
+        if not prime and stamp != before:
+            _journal_version += 1
+            send_all(event, {"version": _journal_version})
+            changed = True
+            presence_changed |= (before is None) != (stamp is None)
+    if changed:
+        _pages_cache.clear()
+    if presence_changed:
+        broadcast_state()
+
+
 def watch_reply():
     seen = None
     skip = None   # подпись файла, который не удалось обработать — не повторять, пока не изменится
     while not _stopping.wait(1):
+        with lock:
+            check_journal_changes()
+            check_world_changes()
         try:
             path = os.path.join(world_root(), "party.json")
             stamp = (path, os.path.getmtime(path) if os.path.exists(path) else 0)
@@ -1168,6 +1273,7 @@ def public_state(token):
         "music": config.get("music") or None, "now": time.time(),
         "pages": world_pages()[:12], "texts": world_pages((".txt", ".md")),
         "chronicle": os.path.isfile(os.path.join(world_root(), "chronicle.json")),
+        **({"generated_world": True} if generated_world() else {}),
         "players": [{"id": p["id"], "name": p["name"], "char": p.get("char", ""),
                      "host": p.get("host", False), "ready": t in state["ready"]}
                     for t, p in players.items() if t in on],
@@ -1743,12 +1849,8 @@ JOURNAL_STALE = 4     # через сколько ходов без правок
 
 
 def journal_files():
-    """Журнал отряда, который видят игроки: journal.json и/или страницы со словом «журнал»."""
-    root, out = world_root(), []
-    if os.path.isfile(os.path.join(root, "journal.json")):
-        out.append("journal.json")
-    out += [p["path"] for p in world_pages() if "журнал" in p["title"].lower() and not p["path"].startswith("#")]
-    return out
+    """Файл данных, по которому проверяется свежесть общего журнала."""
+    return ["journal.json"] if os.path.isfile(os.path.join(world_root(), "journal.json")) else []
 
 
 def journal_lines():
@@ -1773,7 +1875,7 @@ def journal_lines():
     return [f"## ⚠ Журнал отряда не обновлялся {behind} ходов (с хода {seen['round']})", "",
             "Игроки видят в нём старые задания и улики. Сверь с последними событиями и поправь в этом ответе",
             "  командами quest / clue / when (задания взяты / выполнены / провалены / отложены, улики, «когда мы»).",
-            "  Файл: " + ", ".join(files) + " (только то, что знают герои).", ""]
+            "  Журнал ведётся только в journal.json (команды движка quest/clue или правка файла), экран обновится сам.", ""]
 
 
 def place_lines():
@@ -1802,14 +1904,57 @@ def world_lines():
     return out + [""]
 
 
+def world_ahead_lines():
+    """Master-only IDs for the nearest generated objects whose descriptions are still templates."""
+    world = generated_world()
+    if not world:
+        return []
+    party_map = (load_party() or {}).get("map") or {}
+    if not isinstance(party_map, dict) or not isinstance(party_map.get("x"), (int, float)):
+        party_map = worldmap.generated_party(world, None)
+    x, y = party_map.get("x", 0), party_map.get("y", 0)
+    objects = []
+    for country in world.get("countries", []):
+        cid = country.get("world_id", f"country-{country.get('id')}")
+        objects.append((cid, country, "страна"))
+        capital = country.get("capital") or {}
+        objects.append((capital.get("world_id", f"capital-{country.get('id')}"), capital, "столица"))
+        for i, city in enumerate(country.get("cities", []), 1):
+            objects.append((city.get("world_id", f"city-{country.get('id')}-{i}"), city, "город"))
+    for i, poi in enumerate(world.get("pois", []), 1):
+        objects.append((poi.get("world_id", poi.get("id", f"poi-{i}")), poi, poi.get("kind", "точка")))
+    nearest = []
+    for object_id, item, kind in objects:
+        if item.get("desc_source") == "gm" or not isinstance(item.get("x"), (int, float)):
+            continue
+        distance = abs(item["x"] - x) + abs(item["y"] - y)
+        if distance <= 12:
+            nearest.append((distance, str(object_id), item.get("name", "?"), kind))
+    nearest.sort(key=lambda row: (row[0], row[1]))
+    if not nearest:
+        return []
+    return ["## Впереди: ещё не оживлённые объекты мира", "",
+            "Оживи только 1–3 ближайших объекта за этот ход; для тайны используй `python tools/gm.py world secret <id> \"…\"`.",
+            *[f"- [{object_id}] {name} ({kind}, {distance} клеток)"
+              for distance, object_id, name, kind in nearest[:3]], ""]
+
+
 def world_map_data():
     """Места с карты мира кампании (для команды travel) или None."""
     try:
+        generated = generated_world()
+        if generated:
+            return worldmap.generated_engine(generated)
         path = worldmap.find_map(world_root())
         return worldmap.load(path) if path else None
     except Exception as e:
         print("Карта мира:", e)
         return None
+
+
+def generated_world():
+    access = world_access("world.json", root=cdir())
+    return worldmap.load_generated(access[1]) if access else None
 
 
 def _merge_party(current, staged):
@@ -1873,7 +2018,7 @@ def apply_journal(ops):
     changed, out = journal.apply(data, ops)
     if changed:
         journal.save(root, data)
-        _pages_cache.clear()
+        check_journal_changes()
     for line in out:
         if "нет; есть" in line:
             add_message("sys", "Мастеру: " + line.strip("()"))
@@ -1964,6 +2109,10 @@ def start(data_root, web_dir, port=8765):
         save()
         write_guide()
         write_turn_file()
+        _journal_stamps.clear()
+        _world_stamps.clear()
+        check_journal_changes(prime=True)
+        check_world_changes(prime=True)
     for target, name in ((watch_reply, "reply-watch"), (_export_loop, "export")):
         worker = threading.Thread(target=target, daemon=True, name=name)
         worker.start()
@@ -2011,4 +2160,4 @@ def host_url():
     return f"http://127.0.0.1:{PORT}/?host={config['host_key']}"
 
 
-from . import routes_admin, routes_auth, routes_board, routes_forms, routes_social, routes_turn
+from . import routes_admin, routes_auth, routes_board, routes_forms, routes_social, routes_turn, routes_world

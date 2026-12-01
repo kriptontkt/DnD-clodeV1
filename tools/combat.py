@@ -22,8 +22,13 @@
 """
 import argparse, json, os, random, re, sys
 
+if __package__:
+    from ._paths import data_dir
+else:
+    from _paths import data_dir
+
 RNG = random.SystemRandom()
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = data_dir()
 
 
 def campaign_dir():

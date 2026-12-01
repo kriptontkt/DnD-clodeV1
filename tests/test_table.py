@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import random
 import sys
+import threading
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -151,6 +153,102 @@ class Table(unittest.IsolatedAsyncioTestCase):
         b = [d for e, d in self.b.events if e == "msg"]
         self.assertEqual(a, b)
 
+    async def test_journal_updates_from_engine_and_disk(self):
+        worker = threading.Thread(target=game.watch_reply, name="test-reply-watch", daemon=True)
+        game._background.append(worker)
+        worker.start()
+        world = Path(game.world_root())
+        legacy = world / "Журнал.html"
+        legacy.write_text("SYNTH_LEGACY", encoding="utf-8")
+        self.assertFalse(game.world_access(legacy.name))
+        (world / "public.json").write_text(json.dumps([legacy.name]), encoding="utf-8")
+        await self.ok(self.host, "engine", cmd='quest "SYNTH_QUEST" new')
+        for c in (self.a, self.b):
+            _, event = await c.wait(lambda e, d: e == "journal")
+            self.assertEqual(set(event), {"version"})
+        self.assertEqual([p["title"] for p in game.world_pages() if p["path"] in ("#journal", legacy.name)],
+                         ["Журнал отряда", "Журнал (старый)"])
+        async with self.session.get(self.base + "/journal/data") as response:
+            self.assertEqual(response.status, 200)
+            data = await response.json()
+        self.assertEqual(data["quests"][0]["t"], "SYNTH_QUEST")
+        # External writers do not call check_journal_changes.
+        updated = {"clues": [{"id": "test", "d": "EnemyA: HP 30"}], "today": "SYNTH_DATE"}
+        (world / "journal.json").write_text(json.dumps(updated), encoding="utf-8")
+        (world / "chronicle.json").write_text("[]", encoding="utf-8")
+        for c in (self.a, self.b):
+            _, next_event = await c.wait(lambda e, d: e == "journal" and d["version"] > event["version"])
+            await c.wait(lambda e, d: e == "chronicle" and d["version"] > next_event["version"])
+        async with self.session.get(self.base + "/journal/data") as response:
+            self.assertEqual(response.status, 200)
+            raw = await response.text()
+        self.assertIn("SYNTH_DATE", raw)
+        self.assertNotIn("HP 30", raw)
+        self.assertEqual(json.loads((world / "journal.json").read_text(encoding="utf-8")), updated)
+
+    async def test_world_generation_access_and_travel(self):
+        status, _ = await self.a.api("worldgen", seed=42)
+        self.assertEqual(status, 403)
+        await self.ok(self.host, "worldgen", seed=42, size="small")
+        _, changed = await self.a.wait(lambda e, d: e == "state" and d.get("generated_world"))
+        self.assertTrue(changed["generated_world"])
+        path = Path(game.cdir()) / "world.json"
+        before = path.read_bytes()
+        status, _ = await self.host.api("worldgen", seed=43)
+        self.assertEqual(status, 409)
+        self.assertEqual(path.read_bytes(), before)
+        world = json.loads(before)
+        secret = "99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ/world_gm.json"
+        self.assertTrue((path.parent / secret).is_file())
+        async with self.session.get(self.base + "/world/" + secret) as response:
+            self.assertEqual(response.status, 404)
+        async with self.session.get(self.base + "/world/world.json") as response:
+            guest = await response.json()
+        async with self.session.get(self.base + "/map/data", headers={"X-DnD-Token": self.host.token}) as response:
+            master = await response.json()
+        self.assertEqual(len(guest["countries"]), 1)
+        self.assertTrue(all(c is not None for c in master["cells"]))
+        self.assertEqual(len(master["countries"]), len(world["countries"]))
+        capital = world["countries"][1]["capital"]
+        await self.ok(self.host, "engine", cmd=f'travel "{capital["name"]}"')
+        _, party = await self.a.wait(lambda e, d: e == "party" and 1 in d.get("map", {}).get("discovered", []))
+        self.assertEqual((party["map"]["x"], party["map"]["y"]), (capital["x"], capital["y"]))
+        async with self.session.get(self.base + "/map/data", headers={"X-DnD-Token": self.a.token}) as response:
+            discovered = await response.json()
+        self.assertIn(1, discovered["discovered"])
+        self.assertGreater(len(discovered["countries"]), len(guest["countries"]))
+        await self.ok(self.host, "worldgen", seed=43, size="small", force=True)
+        backup, = path.parent.glob("99_*/world_backup_*/world.json")
+        self.assertEqual(backup.read_bytes(), before)
+        self.assertEqual(json.loads((path.parent / "campaign.json").read_text(encoding="utf-8"))["seed"], 43)
+
+    async def test_new_world_prompt_and_cli_summary(self):
+        original = Path(game.cdir())
+        await self.ok(self.host, "campaign", name="SyntheticTable", create=True)
+        self.assertFalse((original / "campaign.json").exists())
+        await self.ok(self.host, "campaign", name="SyntheticCreation", create=True)
+        await self.ok(self.a, "act", text="SYNTH_COLD_ISLANDS")
+        await self.ok(self.host, "force")
+        turn = Path(game.TURN_FILE).read_text(encoding="utf-8")
+        self.assertIn("## СОЗДАНИЕ НОВОГО МИРА", turn)
+        self.assertIn("python tools/gm.py worldgen", turn)
+        self.assertIn("SYNTH_COLD_ISLANDS", turn)
+        cmd = await asyncio.create_subprocess_exec(
+            sys.executable, "tools/gm.py", "worldgen", "--seed", "42", "--size", "small",
+            "--countries", "6", "7", "--sea", "archipelago", "--climate", "cold",
+            cwd=ROOT, env=dict(os.environ, DND_AUTOGM_DATA=str(self.root), PYTHONIOENCODING="utf-8"),
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        )
+        out, err = await asyncio.wait_for(cmd.communicate(), timeout=10)
+        self.assertEqual(cmd.returncode, 0, err.decode("utf-8"))
+        summary = json.loads(out)["summary"]
+        self.assertEqual(summary["parameters"]["sea"], "archipelago")
+        self.assertEqual(summary["parameters"]["climate"], "cold")
+        self.assertTrue(summary["biomes"] and summary["major_pois"])
+        self.assertTrue(all(c["name"] and c["capital"] for c in summary["countries"]))
+        await self.ok(self.host, "gm", text="SYNTH_FIRST_LORE")
+        self.assertNotIn("## СОЗДАНИЕ НОВОГО МИРА", Path(game.TURN_FILE).read_text(encoding="utf-8"))
+
     async def test_combat_public_board_and_host_output(self):
         with patch.object(dice, "RNG", random.Random(7)):
             output = await self.ok(self.host, "engine", cmd="atk HeroA EnemyA +30 2d6+3\ninit\nmove HeroA D4")
@@ -204,7 +302,7 @@ class Table(unittest.IsolatedAsyncioTestCase):
     def fake_autogm(self, mode, behavior="reply", timeout=5):
         script = self.root / "fake_claude.py"
         script.write_text(
-            "import json, os, re, sys, time\n"
+            "import json, os, re, subprocess, sys, time\n"
             "from pathlib import Path\n"
             "data = Path(os.environ['DND_AUTOGM_DATA'])\n"
             "with (data / 'calls.txt').open('a') as f:\n"
@@ -213,15 +311,20 @@ class Table(unittest.IsolatedAsyncioTestCase):
             "turn = (data / 'turn.md').read_text(encoding='utf-8')\n"
             "header = re.search(r'<!-- dnd-reply .*? -->', turn).group()\n"
             "assert 'SYNTH_ACTION_A' in turn\n"
+            "if sys.argv[1] == 'tools':\n"
+            "    gm = subprocess.check_output([sys.executable, 'tools/gm.py', 'header'], encoding='utf-8')\n"
+            "    assert gm.strip() == header\n"
+            "    subprocess.run([sys.executable, 'tools/engine.py', 'stage', 'hp EnemyA -9'], check=True, stdout=subprocess.DEVNULL)\n"
             "if sys.argv[1] == 'sleep': time.sleep(30)\n"
             "attempt = len((data / 'calls.txt').read_text().splitlines())\n"
-            "if sys.argv[1] == 'reply' or (sys.argv[1] == 'retry' and attempt == 2):\n"
+            "if sys.argv[1] in ('reply', 'tools') or (sys.argv[1] == 'retry' and attempt == 2):\n"
             "    (data / 'reply.md').write_text(header + '\\nSYNTH_AUTOGM', encoding='utf-8')\n"
             "print(json.dumps({'result': 'PRIVATE_OUTPUT', 'usage': {'input_tokens': 7}, 'total_cost_usd': 0.01}))\n",
             encoding="utf-8")
         build = autogm.command
-        mock = patch.object(autogm, "command", side_effect=lambda exe, model, prompt:
-                            [sys.executable, str(script), behavior, *build(exe, model, prompt)[1:]])
+        mock = patch.object(autogm, "command", side_effect=lambda exe, model, prompt, **kwargs:
+                            [sys.executable, str(script), behavior,
+                             *build(exe, model, prompt, **kwargs)[1:]])
         launch = mock.start()
         self.addCleanup(mock.stop)
         game.config.update(autogm=mode, autogm_timeout=timeout)
@@ -235,7 +338,7 @@ class Table(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(wait(), timeout=7)
 
     async def test_autogm_auto_publishes_one_reply(self):
-        launch = self.fake_autogm("auto")
+        launch = self.fake_autogm("auto", "tools")
         await self.turn()
         await self.wait_autogm()
         path = Path(game.REPLY_FILE)
@@ -246,6 +349,8 @@ class Table(unittest.IsolatedAsyncioTestCase):
             await client.wait(lambda e, d: e == "msg" and d.get("text") == "SYNTH_AUTOGM")
         self.assertEqual((self.root / "calls.txt").read_text().splitlines(), ["sonnet"])
         self.assertEqual(launch.call_count, 1)
+        with game.lock:
+            self.assertEqual(game.engine().find("EnemyA")["hp"], 21)
         log = (self.root / "autogm.log").read_text(encoding="utf-8")
         self.assertNotIn("PRIVATE_OUTPUT", log)
         self.assertEqual(json.loads(log)["usage"], {"input_tokens": 7})

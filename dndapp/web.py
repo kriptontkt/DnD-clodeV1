@@ -52,6 +52,23 @@ async def journal(request):
     return _file(os.path.join(game.WEB, "journal.html"), "text/html; charset=utf-8")
 
 
+def _journal_data():
+    with game.lock:
+        access = game.world_access("journal.json")
+        try:
+            if not access:
+                raise FileNotFoundError
+            with open(access[1], encoding="utf-8-sig") as f:
+                raw = json.load(f)
+        except (OSError, ValueError):
+            return _no_store(web.json_response({"extras": {}}, status=404))
+        return _no_store(web.json_response(game.public_data(game.journal.normalize_journal(raw))))
+
+
+async def journal_data(request):
+    return await asyncio.get_running_loop().run_in_executor(None, _journal_data)
+
+
 STATIC_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png",
                 ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".json": "application/json"}
 
@@ -99,11 +116,15 @@ def _world_file(rel):
 
 def _world_response(rel):
     with game.lock:
+        if rel.lower() == "world.json":
+            return _generated_response()
         access = game.world_access(rel)
         if not access:
             return web.json_response({"error": "not found"}, status=404)
         if access[0] == "party":
             return _no_store(web.json_response(game.public_party()))
+        if access[0] == "world":
+            return _generated_response()
         if os.path.splitext(access[1])[1].lower() in (".txt", ".md", ".json", ".csv"):
             with open(access[1], encoding="utf-8-sig", errors="replace") as f:
                 text = f.read()
@@ -120,6 +141,28 @@ def _world_response(rel):
 async def world(request):
     rel = unquote(request.match_info["rel"])
     return await asyncio.get_running_loop().run_in_executor(None, _world_response, rel)
+
+
+def _generated_response(token=""):
+    with game.lock:
+        data = game.generated_world()
+        if not data:
+            return _no_store(web.json_response({"error": "not found"}, status=404))
+        host = bool(game.players.get(token, {}).get("host"))
+        party = (game.load_party() or {}).get("map")
+        projected = game.worldmap.project_generated(data, party, host)
+        if host:
+            projected["secret_ids"] = game.worldmap.secret_ids(game.cdir())
+        return _no_store(web.json_response(projected))
+
+
+async def map_data(request):
+    token = request.headers.get("X-DnD-Token", "")
+    return await asyncio.get_running_loop().run_in_executor(None, _generated_response, token)
+
+
+async def map_view(request):
+    return _file(os.path.join(game.WEB, "worldmap.html"), "text/html; charset=utf-8")
 
 
 def _call_api(path, d):
@@ -309,6 +352,9 @@ def make_app():
     app.router.add_get("/", index)
     app.router.add_get("/index.html", index)
     app.router.add_get("/journal", journal)
+    app.router.add_get("/journal/data", journal_data)
+    app.router.add_get("/map", map_view)
+    app.router.add_get("/map/data", map_data)
     app.router.add_get("/favicon.ico", favicon)
     app.router.add_get("/world/{rel:.+}", world)
     app.router.add_get("/static/{rel:.+}", static)

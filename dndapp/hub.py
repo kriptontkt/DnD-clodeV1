@@ -11,7 +11,7 @@ import threading
 
 # Эти события можно доиграть после обрыва. Остальные (typing, fun, state) — мгновенные:
 # вместо старых state клиенту после переподключения шлётся свежий.
-REPLAYABLE = {"msg", "msg_update", "del", "react", "vote", "notes", "party", "reset", "init"}
+REPLAYABLE = {"msg", "msg_update", "del", "react", "vote", "notes", "party", "reset", "init", "journal", "chronicle", "world"}
 
 
 class Sub:

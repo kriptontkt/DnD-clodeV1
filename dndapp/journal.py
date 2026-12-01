@@ -1,5 +1,5 @@
-"""Журнал отряда как данные: journal.json в корне мира. Его читает страница журнала (общий шаблон
-web/journal.html или своя страница мира через /world/journal.json), а мастер меняет командами движка:
+"""Журнал отряда как данные: journal.json в корне мира, общий экран через /journal/data.
+Журнал ведётся только в journal.json (команды движка quest/clue или правка файла), экран обновится сам.
 
   quest "Держать небо" tag="Отложено"            — поправить поля задания (tag, kind, giver, reward, terms, due)
   quest "Держать небо" step="Луна сдвинута" state=done   — шаг задания (state: done / now / next)
@@ -13,12 +13,73 @@ web/journal.html или своя страница мира через /world/jou
 (вместе со всем черновиком мастера).
 """
 import json
+import copy
 import os
 import re
 
 FILE = "journal.json"
 QUEST_FIELDS = ("kind", "tag", "giver", "reward", "terms", "t")
 STEP_STATES = ("done", "now", "next")
+
+
+def normalize_journal(raw):
+    """Adapt old journal schemas for display without editing the source."""
+    raw = copy.deepcopy(raw) if isinstance(raw, dict) else {}
+    core = ("title", "party", "when", "heroes", "companions", "notes", "quests",
+            "done", "tails", "realms", "factions", "clues", "codex")
+    out = {key: raw[key] for key in core if key in raw}
+    aliases = {"doneQuests": "done", "regions": "realms"}
+    extras = {k: v for k, v in raw.items() if k not in core and k not in aliases and k != "today"}
+    for old, new in aliases.items():
+        if old not in raw:
+            continue
+        if new not in out:
+            out[new] = raw[old]
+        elif isinstance(out[new], list) and isinstance(raw[old], list):
+            out[new].extend(item for item in raw[old] if item not in out[new])
+        else:
+            extras[old] = raw[old]
+    if "today" in raw:
+        if not out.get("when") and isinstance(raw["today"], str):
+            out["when"] = raw["today"]
+        elif raw["today"] != out.get("when"):
+            extras["today"] = raw["today"]
+
+    def records(key):
+        values = out.get(key)
+        return [v for v in values if isinstance(v, dict)] if isinstance(values, list) else []
+
+    for realm in records("realms"):
+        for new, old in (("name", "n"), ("wanted", "want"), ("note", "why")):
+            if old in realm:
+                realm.setdefault(new, realm[old])
+    for faction in records("factions"):
+        if "n" in faction:
+            faction.setdefault("name", faction["n"])
+    for hero in records("heroes"):
+        if "gear" in hero:
+            hero.setdefault("items", hero["gear"])
+    clues = {}
+    for clue in records("clues"):
+        if "d" in clue:
+            clue.setdefault("text", clue["d"])
+        if isinstance(clue.get("id"), (str, int)):
+            clues[str(clue["id"])] = clue
+    links = raw.get("links")
+    for link in links if isinstance(links, list) else ():
+        if isinstance(link, dict):
+            a, b = link.get("from", link.get("a")), link.get("to", link.get("b"))
+        elif isinstance(link, list) and len(link) >= 2:
+            a, b = link[:2]
+        else:
+            continue
+        for source, target in ((str(a), str(b)), (str(b), str(a))):
+            if source in clues and target in clues:
+                targets = clues[source].setdefault("links", [])
+                if isinstance(targets, list) and not any(str(item) == target for item in targets):
+                    targets.append(target)
+    out["extras"] = extras  # Preserve link metadata and unrecognized sections.
+    return out
 
 
 def path(root):

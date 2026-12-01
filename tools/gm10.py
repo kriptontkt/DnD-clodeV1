@@ -4,7 +4,7 @@
 Работает с копией папки кампании (или прямо с ней). Одна команда меняет и панель
 отряда (party.json), и Журнал отряда (journal.json) — цифры не расходятся.
 
-  gm10.py DIR turn                          текущий ход из turn.md (DIR/../../turn.md) + строка-заголовок ответа
+  gm10.py [DIR] turn                        текущий ход и строка-заголовок ответа
   gm10.py DIR header                        только строка-заголовок для reply.md (первая строка ответа)
   gm10.py DIR reply FILE                    проверить, что у готового reply.md верный заголовок
   gm10.py DIR roll "Алгебра, секира" 1d20+9 [--dc 15] [--adv|--dis] [--t 6]
@@ -18,6 +18,11 @@
 """
 import json, os, re, sys, glob, random
 from datetime import datetime
+
+if __package__:
+    from ._paths import data_dir
+else:
+    from _paths import data_dir
 
 R = random.SystemRandom()
 
@@ -81,9 +86,24 @@ def roll_expr(expr):
 
 
 def main():
-    if len(sys.argv) < 3:
+    commands = {"turn", "header", "reply", "roll", "dmg", "hero", "title", "note", "show"}
+    argv = sys.argv[1:]
+    if not argv or argv[0] in ("-h", "--help"):
         sys.exit(__doc__)
-    d, cmd, args = sys.argv[1], sys.argv[2], sys.argv[3:]
+    root = data_dir()
+    if argv[0] in commands or os.environ.get("DND_AUTOGM_DATA"):
+        if argv[0] not in commands:
+            argv = argv[1:]  # Old DIR syntax must not bypass the active data override.
+        if not argv:
+            sys.exit(__doc__)
+        cmd, *args = argv
+        d = os.path.join(root, "campaigns", jload(os.path.join(root, "config.json"))["campaign"])
+        tm = os.path.join(root, "turn.md")
+    else:
+        if len(argv) < 2:
+            sys.exit(__doc__)
+        d, cmd, *args = argv
+        tm = os.path.join(d, "..", "..", "turn.md")
     opts = {}
     rest = []
     i = 0
@@ -99,7 +119,6 @@ def main():
     t = opts.get("--t")
 
     if cmd in ("turn", "header", "reply"):
-        tm = os.path.join(d, "..", "..", "turn.md")
         s = open(tm, encoding="utf-8").read()
         hm = re.search(r"<!-- dnd-reply [^>]*?round=\"\d+\"(?! kind)[^>]*-->", s)
         hdr = hm.group(0) if hm else None

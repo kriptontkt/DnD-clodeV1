@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта мира</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{color:#f3e4c6;background:#172029;font:15px Georgia,serif}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+nav,aside{position:absolute;background:#1e2529f5;border:1px solid #6b6048;padding:10px 12px;box-shadow:0 3px 18px #0005}
+nav{top:12px;left:12px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+button{background:#30383c;color:inherit;border:1px solid #81765d;padding:6px 9px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#67553a}
+aside{right:12px;bottom:12px;width:min(300px,calc(100% - 24px));max-height:43%;overflow:auto;line-height:1.5}
+h2{margin:0 0 4px;font-size:20px;color:#f4d79d}p{margin:4px 0}
+small{color:#bbbaae}
+</style>
+<body>
+<canvas id="world" aria-label="Интерактивная карта мира"></canvas>
+<nav aria-label="Управление картой">
+<button id="minus" aria-label="Уменьшить">−</button><button id="plus" aria-label="Увеличить">+</button>
+<button id="fit">Весь мир</button><button id="ruler" aria-pressed="false">Линейка</button>
+<small id="scale"></small>
+</nav>
+<aside id="detail" aria-live="polite"><h2>Карта мира</h2><p>Перетащи карту, увеличь масштаб и нажми на место.</p></aside>
+<script src="/static/worldmap.js"></script>

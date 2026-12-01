@@ -6,6 +6,7 @@
 Масштаб (км на единицу карты) — D.geo.km или D.km, если мастер его указал.
 """
 import json
+import hashlib
 import os
 import re
 
@@ -117,3 +118,127 @@ def find_place(places, name):
         if qs and hit == len(qs) and (best is None or len(p["n"]) < len(best["n"])):
             best = p
     return best
+
+# Generated worlds use the same place and party interface as legacy HTML maps.
+_generated_cache = {}
+
+
+def load_generated(path):
+    try:
+        st = os.stat(path)
+        stamp = (st.st_mtime_ns, st.st_size, st.st_ino)
+        cached = _generated_cache.get(path)
+        if cached and cached[0] == stamp:
+            return cached[1]
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if (not isinstance(data, dict) or data.get("schema") not in (1, 2)
+                or not data.get("countries")
+                or data["width"] * data["height"] != len(data["cells"])):
+            return None
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
+    _generated_cache[path] = (stamp, data)
+    return data
+
+
+def generated_id(world):
+    parts = [world["size"], world["seed"]]
+    if "parameters" in world:
+        parts.append(world["parameters"])
+    if world.get("schema") != 1:
+        parts.append(world["schema"])
+    identity = json.dumps(parts, ensure_ascii=False, sort_keys=True).encode()
+    return hashlib.sha256(identity).hexdigest()[:24]
+
+
+def generated_party(world, party):
+    if isinstance(party, dict) and party.get("world_id") == generated_id(world):
+        return party
+    capital = world["countries"][0]["capital"]
+    return {"x": capital["x"], "y": capital["y"], "place": capital["name"], "trail": [],
+            "world_id": generated_id(world), "discovered": list(world["discovered"])}
+
+
+def generated_engine(world):
+    places = [p for c in world["countries"] for p in [c["capital"], *c["cities"]]]
+    places.extend(world["pois"])
+    return {"places": [dict(p, n=p["name"]) for p in places],
+            "km": world["km"], "party": generated_party(world, None), "generated": world}
+
+
+def secret_ids(root):
+    """IDs with master-only material, suitable for a host-only presence marker."""
+    base = os.path.realpath(root)
+    path = os.path.join(base, "99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ", "world_gm.json")
+    if os.path.islink(path) or not os.path.realpath(path).startswith(base + os.sep):
+        return []
+    try:
+        with open(path, encoding="utf-8") as f:
+            hidden = json.load(f)
+    except (OSError, ValueError):
+        return []
+    ids = set()
+    if isinstance(hidden, dict):
+        for bucket in (hidden.get("objects", {}), hidden.get("pois", {})):
+            if isinstance(bucket, dict):
+                for object_id, entry in bucket.items():
+                    if isinstance(entry, dict) and any(entry.get(k) for k in ("secrets", "enemies", "allies", "treasures")):
+                        ids.add(str(object_id))
+    return sorted(ids)
+
+
+def discover(world, party, stops):
+    known = set(party.get("discovered", world["discovered"]))
+    w, h = world["width"], world["height"]
+    for point in stops:
+        x, y = round(point["x"]), round(point["y"])
+        for yy in range(max(0, y-3), min(h, y+4)):
+            for xx in range(max(0, x-3), min(w, x+4)):
+                owner = world["cells"][yy*w+xx][3]
+                if owner is not None and abs(xx-x)+abs(yy-y) <= 3:
+                    known.add(owner)
+    party["discovered"] = sorted(known)
+
+
+def project_generated(world, party, host=False):
+    """Only expose visible geometry; seed and the remaining geography stay on the server."""
+    result = {k: world[k] for k in ("schema", "width", "height", "km", "size")}
+    position = generated_party(world, party)
+    result["party"] = position
+    if host:
+        return dict(world, party=position)
+    known = set(position.get("discovered", world["discovered"]))
+    w, h = world["width"], world["height"]
+    cells = world["cells"]
+    visible = {i for i, c in enumerate(cells) if c[3] in known}
+    shore = set(visible)
+    for _ in range(2):
+        shore.update(j for i in sorted(shore) for j in (
+            i-w if i>=w else -1, i+w if i+w<w*h else -1,
+            i-1 if i%w else -1, i+1 if i%w+1<w else -1) if j>=0 and cells[j][1]=="sea")
+    def shown(p):
+        x, y = p
+        return 0<=x<w and 0<=y<h and y*w+x in shore
+    def segments(path):
+        chunks, chunk = [], []
+        for point in path:
+            if shown(point):
+                chunk.append(point)
+            else:
+                if len(chunk)>1:
+                    chunks.append(chunk)
+                chunk=[]
+        if len(chunk)>1:
+            chunks.append(chunk)
+        return chunks
+    result["cells"] = [c if i in shore else None for i,c in enumerate(cells)]
+    result["countries"] = [dict(c,relations=[r for r in c["relations"] if r["country"] in known])
+                           for c in world["countries"] if c["id"] in known]
+    result["roads"] = [segment for road in world["roads"] for segment in segments(road)]
+    result["rivers"] = [dict(r,path=segment) for r in world["rivers"] for segment in segments(r["path"])]
+    for kind in ("pois", "mountains", "lakes", "seas"):
+        result[kind] = [p for p in world[kind] if shown((p["x"],p["y"]))]
+    result["discovered"] = sorted(known)
+    result["party"] = {k:v for k,v in position.items() if k!="world_id"}
+    return result

@@ -1055,8 +1055,11 @@ class Engine:
         from .. import worldmap
         pos, kw, _ = self._opts(rest)
         places = (self.world or {}).get("places") or []
+        generated = (self.world or {}).get("generated")
         mp = self.party.get("map") if isinstance(self.party.get("map"), dict) else None
-        if mp is None:
+        if generated:
+            mp = worldmap.generated_party(generated, mp)
+        elif mp is None:
             mp = dict((self.world or {}).get("party") or {"x": 0, "y": 0, "place": "", "trail": []})
         mp.setdefault("trail", [])
 
@@ -1072,6 +1075,9 @@ class Engine:
         if not pos:
             raise EngineError("куда? travel \"Место\" или travel x,y")
         stops = [target(v.strip()) for v in (kw.get("via") or "").split(",") if v.strip()] + [target(pos[0])]
+        if generated and any(not (0 <= p["x"] <= generated["width"]-1
+                                  and 0 <= p["y"] <= generated["height"]-1) for p in stops):
+            raise EngineError("Координаты выходят за границы карты мира")
         if not mp["trail"] and mp.get("x") is not None:
             mp["trail"].append([mp["x"], mp["y"]])
         dist, (px, py) = 0.0, (mp.get("x") or 0, mp.get("y") or 0)
@@ -1085,6 +1091,8 @@ class Engine:
         mp.update(x=px, y=py, place=kw.get("place") or last.get("n") or mp.get("place", ""))
         if "when" in kw:
             mp["when"] = kw["when"]
+        if generated:
+            worldmap.discover(generated, mp, stops)
         self.party["map"] = mp
         self.party["_map_touched"] = True
         self.party_changed = True

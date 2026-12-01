@@ -14,11 +14,19 @@ from datetime import datetime
 DEFAULTS = {"autogm": "auto", "autogm_model": "sonnet",
             "autogm_cmd": "claude", "autogm_timeout": 360}
 BACKGROUND_GUIDE = """## ФОНОВЫЙ РЕЖИМ (автомастер)
-Каждый запуск — один ход. Обрабатывай только текущий `turn.md`. Конспект, правила, сейв и скрытый файл целиком НЕ перечитывай: всё нужное для хода уже есть в `turn.md`, детали ищи точечно через `python tools/gm.py` или поиском по ключевому слову в нужном файле. Полное чтение конспекта — только если в `turn.md` прямо сказано «новая глава» или «конспект устарел». Запиши reply-файл с заголовком текущего хода и заверши работу: публикацию подхватит сервер."""
+Каждый запуск — один ход. Обрабатывай только текущий `turn.md`. Конспект, правила, сейв и скрытый файл целиком НЕ перечитывай: всё нужное для хода уже есть в `turn.md`, детали ищи точечно через `python tools/gm.py` или поиском по ключевому слову в нужном файле. Полное чтение конспекта — только если в `turn.md` прямо сказано «новая глава» или «конспект устарел». Запиши reply-файл с заголовком текущего хода и заверши работу: публикацию подхватит сервер.
+Указание «перед первым ответом изучить папку / записать конспект» в фоне НЕ выполняй. Файлы больше ~60 КБ целиком не открывай — только `python tools/gm.py search <файл> <слово>` или `tail <файл> 40`, не больше 2–3 поисков на ход."""
 
 PROMPT = ("Ты мастер DnD Clode. Прочитай data/МАСТЕРУ.md и сделай ОДИН ход по "
           "data/turn.md строго по быстрому протоколу оттуда. "
-          "reply пиши инструментом Write в data/reply.md; команды движка — только `python tools/gm.py …` из корня, без cd и цепочек &&. Других команд Bash не запускай. Ничего кроме хода не делай.")
+          "reply пиши инструментом Write в data/reply.md; для сводки используй `python tools/gm.py …`, "
+          "для серверного поля — `python tools/engine.py …`. Вызывай их из корня, без cd и цепочек &&. "
+          "В Bash пиши только относительные команды `python tools/gm.py …` и `python tools/engine.py …`; "
+          "не указывай абсолютный путь к скрипту и не заключай путь к скрипту в кавычки. "
+          "Других команд Bash не запускай. Папку кампании целиком не изучай и конспект не переписывай; "
+          "большие файлы (скрытое, сейвы, правила) не читай целиком — только `python tools/gm.py search/tail`. "
+          "Ничего кроме хода не делай.")
+THINKING_TOKENS = 6000
 _slot = threading.Lock()
 _cancel = threading.Event()
 _threads = []
@@ -28,11 +36,16 @@ def running():
     return _slot.locked()
 
 
-def command(executable, model, prompt):
-    return [executable, "-p", prompt, "--model", model, "--output-format", "json",
-            "--tools", "Read,Write,Edit,Bash", "--allowedTools",
-            "Read", "Write(/data/**)", "Edit(/data/**)", "Bash(python tools/gm.py *)",
-            "Bash(python tools/engine.py *)",
+def command(executable, model, prompt, *, data=None):
+    allowed = ["Read", "Write(/data/**)", "Edit(/data/**)",
+               "Bash(python tools/gm.py *)", "Bash(python tools/engine.py *)"]
+    if data is not None:
+        data = Path(data).resolve()
+        for tool in ("Write", "Edit"):
+            allowed.append(f"{tool}({data.as_posix()}/**)")
+            allowed.append(f"{tool}({str(data)}\\**)")
+    return [executable, "-p", prompt, "--model", model, "--output-format", "stream-json", "--verbose",
+            "--tools", "Read,Write,Edit,Bash", "--allowedTools", *allowed,
             "--permission-mode", "dontAsk", "--setting-sources", "",
             "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
             "--disallowedTools", "mcp__*", "--no-session-persistence"]
@@ -91,6 +104,60 @@ def denial_details(denials):
     return details
 
 
+def _size(value):
+    if isinstance(value, str):
+        return len(value)
+    if isinstance(value, list):
+        return sum(_size(v.get("text", "") if isinstance(v, dict) else v) for v in value)
+    return 0
+
+
+def parse_output(text):
+    """stream-json (по строке на событие) или старый одиночный JSON.
+    Возвращает (итоговый payload, след шагов). В след попадают только имена инструментов,
+    пути/команды и размеры в символах — текст ответа и содержимое файлов не пишется."""
+    text = text.strip()
+    try:
+        single = json.loads(text)
+        if isinstance(single, dict):
+            return single, []
+    except ValueError:
+        pass
+    payload, steps, by_id = None, [], {}
+    for line in text.splitlines():
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(ev, dict):
+            continue
+        if ev.get("type") == "result":
+            payload = ev
+            continue
+        msg = ev.get("message") if isinstance(ev.get("message"), dict) else {}
+        for block in msg.get("content") or []:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "tool_use":
+                fields = block.get("input") if isinstance(block.get("input"), dict) else {}
+                step = {"tool": block.get("name", "?")}
+                if isinstance(fields.get("file_path"), str):
+                    step["path"] = fields["file_path"][-80:]
+                if isinstance(fields.get("command"), str):
+                    # только «python tools/x.py подкоманда» — аргументы могут содержать текст мастера
+                    step["cmd"] = " ".join(fields["command"].split()[:3])[:60]
+                for key in ("offset", "limit"):
+                    if type(fields.get(key)) is int:
+                        step[key] = fields[key]
+                step["in"] = sum(_size(fields.get(k)) for k in ("content", "new_string", "old_string", "command"))
+                steps.append(step)
+                if block.get("id"):
+                    by_id[block["id"]] = step
+            elif block.get("type") == "tool_result" and block.get("tool_use_id") in by_id:
+                by_id[block["tool_use_id"]]["out"] = _size(block.get("content"))
+    return payload, steps[:60]
+
+
 def _run(model, executable, timeout, root, data, round_number, published, current, done):
     reply = data / "reply.md"
     before = signature(reply)
@@ -122,11 +189,13 @@ def _attempt(model, executable, timeout, root, data, round_number, attempt,
             prompt = prompt.replace("data/turn.md", (data / "turn.md").as_posix())
             prompt = prompt.replace("data/reply.md", reply.as_posix())
         env = dict(os.environ, DND_AUTOGM_DATA=str(data))
+        # Ограничить «обдумывание»: ход в большой кампании давал ~14k токенов вывода.
+        env.setdefault("MAX_THINKING_TOKENS", str(THINKING_TOKENS))
         if os.name == "nt" and not getattr(sys, "frozen", False):
             # Give Git Bash the server's working Python without changing the host PATH.
             env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
         with tempfile.TemporaryFile() as output:
-            with subprocess.Popen(command(executable, model, prompt), cwd=root, env=env,
+            with subprocess.Popen(command(executable, model, prompt, data=data), cwd=root, env=env,
                                   stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL,
                                   creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0) as process:
                 try:
@@ -142,10 +211,10 @@ def _attempt(model, executable, timeout, root, data, round_number, attempt,
                         process.kill()
                     entry["exit_code"] = process.wait()
             output.seek(0)
-            try:
-                payload = json.load(output)
-            except ValueError:
-                payload = None
+            payload, trace = parse_output(output.read().decode("utf-8", "replace"))
+            if trace:
+                entry["trace"] = trace
+                entry["heaviest"] = sorted(trace, key=lambda s: -(s.get("in", 0) + s.get("out", 0)))[:5]
         if isinstance(payload, dict):
             denials = payload.get("permission_denials")
             if isinstance(denials, list):

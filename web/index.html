@@ -492,6 +492,13 @@ header,#composer{flex-shrink:0}
     <label><small>Папка мира, если она лежит не в campaigns (иначе оставьте пустым)</small><input id="campfolder" placeholder="пусто — мир лежит в папке самой кампании"></label>
     <label><small>Описание кампании для мастера (правила, персонажи, папка игры)</small><textarea id="camptext" rows="6"></textarea></label>
     <button id="savecamp">Сохранить кампанию</button>
+    <fieldset id="worldgencontrols" hidden>
+      <legend>Карта мира</legend>
+      <label>Размер <select id="worldgensize"><option value="small">Малый</option><option value="medium" selected>Средний</option><option value="large">Большой</option></select></label>
+      <label>Seed <input id="worldgenseed" placeholder="Необязательно"></label>
+      <button id="worldgencreate" hidden>🗺 Сгенерировать карту</button>
+      <button id="worldgenreplace" hidden>Перегенерировать</button>
+    </fieldset>
     <h2>Ход для мастера</h2>
     <small id="hstatus"></small>
     <textarea id="pending" rows="5" readonly placeholder="Здесь появится общий ход, когда все игроки нажмут «Готов»."></textarea>
@@ -573,9 +580,14 @@ $('loginf').onsubmit=e=>{e.preventDefault();token='';join({name:$('lname').value
 // После обрыва переподключаемся с since=<последний seq>: сервер присылает только пропущенное.
 let lastSeq=0, wsEpoch='', wsRetry=0, wsTimer=null;
 const EV={
-  init:e=>{const d=JSON.parse(e.data);const prevCamp=S&&S.campaign;S=d.state;if(prevCamp!==S.campaign){notesReset();if($('notes').style.display==='flex')loadNotes()}$('log').innerHTML='';live=false;d.messages.forEach(m=>addMsg(m));live=true;olderBtn(d.more||0);campShown=null;if(d.state.reveal)revSeen[d.state.reveal.mid]=d.state.reveal.n;render(d.state);renderParty(d.party);if(window.boardIn)boardIn(d.board)},
+  init:e=>{const d=JSON.parse(e.data);const prevCamp=S&&S.campaign;S=d.state;if(prevCamp!==S.campaign){notesReset();if($('notes').style.display==='flex')loadNotes()}$('log').innerHTML='';live=false;d.messages.forEach(m=>addMsg(m));live=true;olderBtn(d.more||0);campShown=null;if(d.state.reveal)revSeen[d.state.reveal.mid]=d.state.reveal.n;render(d.state);if(tab)showTab(tab);renderParty(d.party);if(window.boardIn)boardIn(d.board)},
   party:e=>partyIn(JSON.parse(e.data)),
   notes:e=>notesIn(JSON.parse(e.data)),
+  journal:e=>{if(tab==='#journal'&&$('view').contentWindow){
+    $('view').contentWindow.postMessage({type:'dnd-journal',...JSON.parse(e.data)},location.origin);
+  }},
+  chronicle:()=>{if(tab==='#chron')loadChron()},
+  world:()=>{if(tab==='#worldmap')$('view').contentWindow?.postMessage({type:'dnd-world-update'},location.origin)},
   react:e=>{const x=JSON.parse(e.data),d=$('m'+x.id);if(d)renderRe(d,x.id,x.re||{})},
   typing:e=>showTyping(JSON.parse(e.data)),
   fun:e=>funIn(JSON.parse(e.data)),
@@ -713,6 +725,7 @@ function showTab(p){
   else if(n)loadNotes();
   else if(ch)loadChron();
   else if(p==='#journal')$('view').src='/journal?t='+Date.now();
+  else if(p==='#worldmap')$('view').src='/map';
   else if(p)$('view').src='/world/'+p.split('/').map(encodeURIComponent).join('/')+'?t='+Date.now();
   else{$('log').scrollTop=$('log').scrollHeight;chatDot(false)}
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('act',b.dataset.p===p));
@@ -726,7 +739,8 @@ function ding(){try{const a=new (window.AudioContext||window.webkitAudioContext)
   o.frequency.value=660;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);
   o.start();o.stop(a.currentTime+.5);setTimeout(()=>a.close(),800)}catch(e){}}
 function renderTabs(pages,texts){
-  const key=JSON.stringify([pages,texts,S&&S.chronicle]);if(key===pagesKey)return;pagesKey=key;
+  const key=JSON.stringify([pages,texts,S&&S.chronicle,S&&S.generated_world]);if(key===pagesKey)return;pagesKey=key;
+  if(S&&S.generated_world)pages=[{path:'#worldmap',title:'Карта мира'},...pages];
   if(S&&S.chronicle)pages=[...pages,{path:'#chron',title:'Летопись'}];
   const t=$('tabs');t.innerHTML='';
   const sel=$('filesel'),cur=sel.value;sel.innerHTML='';
@@ -735,8 +749,8 @@ function renderTabs(pages,texts){
   if(texts.length)pages=[...pages,{path:'#files',title:'Файлы'}];
   pages=[...pages,{path:'#notes',title:'Заметки'}];
   [{path:'',title:'Чат'},...pages].forEach(p=>{const b=document.createElement('button');b.innerHTML='<span class="ic">'+tabIcon(p)+'</span><span class="tt"></span><span class="nd"></span>';b.querySelector('.tt').textContent=p.title;b.title=p.title;b.dataset.p=p.path;b.onclick=()=>showTab(p.path);t.appendChild(b)});
-  if(tab&&!pages.some(p=>p.path===tab))tab='';
-  showTab(tab);
+  if(tab&&!pages.some(p=>p.path===tab))showTab('');
+  else [...t.children].forEach(b=>b.classList.toggle('act',b.dataset.p===tab));
 }
 // ---- общая музыка (YouTube): хост ставит ссылку, у всех играет с одного места
 let musicMini=localStorage.getItem('dnd_mmini')!=='0';
@@ -873,6 +887,9 @@ function render(s){
   $('hint').textContent=!collect?'Ждём ответ мастера':iready&&wait.length?'Ждём: '+wait.join(', '):'Ход уйдёт мастеру, когда все нажмут «Готов»';
   $('hosttoggle').style.display=s.is_host?'':'none';$('hosttoggle').classList.toggle('open',panelOpen);
   $('hostp').style.display=s.is_host&&panelOpen?'flex':'none';
+  $('worldgencontrols').hidden=!s.is_host;
+  $('worldgencreate').hidden=!s.is_host||!!s.generated_world;
+  $('worldgenreplace').hidden=!s.is_host||!s.generated_world;
   if(s.is_host){const h=s.host;
     $('pending').value=h.pending_turn||'';
     $('copyturn').disabled=$('copyfull').disabled=!h.pending_turn;
@@ -1283,11 +1300,23 @@ $('pollbtn').onclick=()=>{$('funpop').classList.remove('open');modal('Голос
 // ===== 6. летопись
 function goRound(r){showTab('');const x=document.querySelector('.msg[data-round="'+r+'"]');if(!x){toast('Этот ход в чате не найден (старше начала истории)');return}
   x.scrollIntoView({behavior:'smooth',block:'start'});x.classList.add('hl');setTimeout(()=>x.classList.remove('hl'),2600)}
-function loadChron(){const box=$('chron');box.innerHTML='';const p=lastParty;
-  if(p&&p.recap&&p.recap.text){const b=el('button','recapbtn','📜 Ранее в сериях');b.onclick=()=>showRecap(p);box.appendChild(b)}
-  fetch(wurl('chronicle.json')).then(r=>r.ok?r.json():[]).then(ch=>{(ch||[]).forEach(c=>{const s=el('section');s.appendChild(el('h3',null,c.ch||''));
-    (c.items||[]).forEach(it=>{const r=el('div','ev'+(it.r?' link':''));r.appendChild(el('small',null,it.d||''));r.appendChild(el('span',null,it.t||''));
-      if(it.r){r.title='Открыть этот ход в чате';r.onclick=()=>goRound(it.r)}s.appendChild(r)});box.appendChild(s)})}).catch(()=>{})}
+let chronRequest=0;
+async function loadChron(){
+  const request=++chronRequest,box=$('chron');
+  try{
+    const response=await fetch(wurl('chronicle.json'));
+    if(!response.ok&&response.status!==404)return;
+    const chapters=response.ok?await response.json():[];
+    if(request!==chronRequest||tab!=='#chron')return;
+    const top=box.scrollTop,content=document.createDocumentFragment(),p=lastParty;
+    if(p&&p.recap&&p.recap.text){const b=el('button','recapbtn','📜 Ранее в сериях');b.onclick=()=>showRecap(p);content.appendChild(b)}
+    (chapters||[]).forEach(c=>{const s=el('section');s.appendChild(el('h3',null,c.ch||''));
+      (c.items||[]).forEach(it=>{const r=el('div','ev'+(it.r?' link':''));r.appendChild(el('small',null,it.d||''));r.appendChild(el('span',null,it.t||''));
+        if(it.r){r.title='Открыть этот ход в чате';r.onclick=()=>goRound(it.r)}s.appendChild(r)});content.appendChild(s)});
+    box.replaceChildren(content);
+    box.scrollTop=top;
+  }catch(e){}
+}
 
 // ===== 4. карта: живое обновление фигурки
 function mapPush(p){p=p||lastParty;const v=$('view');if(!v||!p||!p.map)return;try{v.contentWindow.postMessage({type:'dnd-party',map:p.map},'*')}catch(e){}}
@@ -1359,7 +1388,22 @@ $('oocbtn').onclick=()=>{const v=$('action').value.trim();if(v)api('say',{text:v
 $('hosttoggle').onclick=()=>{panelOpen=!panelOpen;localStorage.setItem('dnd_panel',panelOpen?'1':'0');if(S)render(S)};
 $('hostclose').onclick=()=>{panelOpen=false;localStorage.setItem('dnd_panel','0');if(S)render(S);$('hosttoggle').focus()};
 $('camp').onchange=()=>api('campaign',{name:$('camp').value}).catch(()=>{});
-$('addcamp').onclick=()=>{const v=$('newcamp').value.trim();if(v)api('campaign',{name:v}).then(()=>{$('newcamp').value=''}).catch(()=>{})};
+$('addcamp').onclick=()=>{const v=$('newcamp').value.trim();if(v)api('campaign',{name:v,create:true}).then(()=>{$('newcamp').value=''}).catch(()=>{})};
+$('worldgencreate').onclick=()=>generateWorld(false);
+$('worldgenreplace').onclick=()=>generateWorld(true);
+async function generateWorld(force){
+  if(!S?.is_host)return;
+  if(force&&!confirm('Перегенерировать карту мира? Старая карта сохранится в резервной копии.'))return;
+  const input=$('worldgenseed').value.trim(), number=Number(input);
+  const seed=input&&/^-?\d+$/.test(input)&&Number.isSafeInteger(number)?number:input||null;
+  const buttons=[$('worldgencreate'),$('worldgenreplace')];
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    await api('worldgen',{size:$('worldgensize').value,seed,force});
+    toast('Карта мира готова');
+  }catch(e){toast(e.message)}
+  finally{buttons.forEach(b=>b.disabled=false)}
+}
 $('savecamp').onclick=()=>api('settings',{campaign_text:$('camptext').value,campaign_folder:$('campfolder').value}).then(()=>toast('Кампания сохранена')).catch(()=>{});
 $('copyturn').onclick=()=>copy($('pending').value);
 $('copyfull').onclick=()=>copy($('system').value+'\n\n'+$('pending').value);

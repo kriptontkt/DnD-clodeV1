@@ -61,8 +61,9 @@ def settings(d, token, me):
     if isinstance(d.get("campaign_text"), str):
         game.write_text(game.os.path.join(game.cdir(), "campaign.md"), d["campaign_text"][:100000])
     if isinstance(d.get("campaign_folder"), str):
-        game.write_json(game.os.path.join(game.cdir(), "campaign.json"),
-                   {"folder": d["campaign_folder"].strip()[:500]})
+        meta = game.campaign_meta()
+        meta["folder"] = d["campaign_folder"].strip()[:500]
+        game.write_json(game.os.path.join(game.cdir(), "campaign.json"), meta)
     game.save_config()
     game.write_turn_file()
     game.broadcast_state()
@@ -93,11 +94,16 @@ def campaign(d, token, me):
         raise game.ApiError("Введите название кампании")
     if game.busy["api"]:
         raise game.ApiError("Дождитесь ответа мастера")
+    creating = d.get("create") is True and not game.os.path.exists(game.cdir(name))
     game.save()
     try:
         note = game.load_campaign(name)
     except game.SessionLoadError as e:
         raise game.ApiError(str(e), 409)
+    if creating:
+        meta = game.campaign_meta()
+        meta["create_world"] = True
+        game.write_json(game.os.path.join(game.cdir(), "campaign.json"), meta)
     game.save_config()
     game.save()
     game.write_turn_file()

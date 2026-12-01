@@ -7,19 +7,25 @@
   gm.py header [--extra]  строка-заголовок для reply.md (первая строка ответа; --extra — вступление без смены хода)
   gm.py publish          дождаться, пока сервер заберёт reply.md: «опубликовано» или «отклонено: причина»
   gm.py map              «паутина»: где что лежит в кампании (MAP.md)
+  gm.py search ФАЙЛ СЛОВО  абзацы вокруг совпадений (ФАЙЛ — путь или часть имени; до 8 КБ вывода)
+  gm.py tail ФАЙЛ [N]      последние N строк файла (по умолчанию 40; до 8 КБ)
+  gm.py worldgen [--seed SEED] [--size small|medium|large] [--countries MIN MAX]
+                 [--sea normal|water|land|archipelago] [--climate normal|cold|hot|dry|wet]
+                 [--danger low|normal|high] [--force] [--summary]
+  gm.py world brief | show <id> | set <id> name="…" desc="…" [ruler="…" character="…" resources="…"]
+  gm.py world secret <id> "текст"
 """
 import json, os, sys, time, urllib.request
 from datetime import datetime
 
-ROOT = os.environ.get("DND_AUTOGM_DATA") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def _port():
-    try:
-        return str(json.load(open(os.path.join(ROOT, "status.json"), encoding="utf-8"))["port"])
-    except Exception:
-        return os.environ.get("PORT", "8765")
+if __package__:
+    from ._paths import data_dir, server_port
+else:
+    from _paths import data_dir, server_port
 
 
-HOST = "http://127.0.0.1:" + _port()
+ROOT = data_dir()
+HOST = f"http://127.0.0.1:{server_port(ROOT)}"
 
 
 def cfg():
@@ -61,7 +67,7 @@ def api(path, data):
         hosts += [l.rstrip("/") for l in cfg().get("links", [])]
     except Exception:
         pass
-    for h in hosts + ["http://192.168.0.8:8000"]:
+    for h in hosts:
         try:
             req = urllib.request.Request(f"{h}/api/{path}", json.dumps(data).encode(),
                                          {"Content-Type": "application/json"})
@@ -104,7 +110,7 @@ def turn(force=False):
     except Exception as e:
         print("party.json:", e)
     cj = os.path.join(cdir(), "99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ", "combat.json")
-    if os.path.exists(cj):
+    if not os.environ.get("DND_AUTOGM_DATA") and os.path.exists(cj):
         print("\n-- бой (combat.json):")
         os.system(f'{sys.executable} "{os.path.join(ROOT, "tools", "combat.py")}" show')
     try:
@@ -112,6 +118,67 @@ def turn(force=False):
         print("\n-- скрытое (хвост):\n" + "\n".join(lines[-14:]))
     except Exception as e:
         print("скрытое:", e)
+
+
+OUT_LIMIT = 8000   # столько символов максимум выдают search/tail — чтобы не раздувать ход
+
+
+def find_file(name):
+    """Файл кампании по пути или части имени (без учёта регистра). Только внутри папки кампании."""
+    root = os.path.realpath(cdir())
+    direct = os.path.realpath(os.path.join(root, name))
+    if direct.startswith(root + os.sep) and os.path.isfile(direct):
+        return direct
+    needle = name.lower().replace("\\", "/")
+    hits = []
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if not d.startswith(".")]
+        for fn in fns:
+            rel = os.path.relpath(os.path.join(dp, fn), root).replace(os.sep, "/")
+            if needle in rel.lower() and fn.lower().endswith((".txt", ".md", ".json", ".csv")):
+                hits.append(os.path.join(dp, fn))
+    if not hits:
+        sys.exit(f"файл не найден: {name}")
+    hits.sort(key=lambda p: (len(p), p))
+    if len(hits) > 1:
+        print("(найдено несколько, беру первый: " + ", ".join(os.path.relpath(h, root) for h in hits[:5]) + ")")
+    return hits[0]
+
+
+def read_lines(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return f.read().splitlines()
+
+
+def search(name, word, ctx=6):
+    path = find_file(name)
+    lines = read_lines(path)
+    w = word.lower()
+    hits = [i for i, l in enumerate(lines) if w in l.lower()]
+    print(f"== {os.path.basename(path)} · «{word}» · совпадений: {len(hits)}")
+    out, last, size = [], -1, 0
+    for i in hits:
+        a, b = max(0, i - ctx), min(len(lines), i + ctx + 1)
+        a = max(a, last + 1)
+        if a >= b:
+            continue
+        chunk = (["…"] if a > last + 1 and out else []) + [f"{n + 1}: {lines[n]}" for n in range(a, b)]
+        size += sum(len(c) + 1 for c in chunk)
+        if size > OUT_LIMIT:
+            out.append(f"… (обрезано; уточни слово — всего совпадений {len(hits)})")
+            break
+        out += chunk
+        last = b - 1
+    print("\n".join(out) if out else "(ничего)")
+
+
+def tail(name, n=40):
+    path = find_file(name)
+    lines = read_lines(path)[-max(1, min(int(n), 400)):]
+    text = "\n".join(lines)
+    if len(text) > OUT_LIMIT:
+        text = "…" + text[-OUT_LIMIT:]
+    print(f"== {os.path.basename(path)} · последние {len(lines)} строк\n{text}")
 
 
 def note(text):
@@ -162,8 +229,41 @@ def main():
         header("--extra" in sys.argv)
     elif c == "publish":
         publish()
+    elif c == "search" and len(sys.argv) >= 4:
+        search(sys.argv[2], " ".join(sys.argv[3:]))
+    elif c == "tail" and len(sys.argv) >= 3:
+        tail(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 and sys.argv[3].isdigit() else 40)
     elif c == "map":
         print(open(os.path.join(cdir(), "MAP.md"), encoding="utf-8").read())
+    elif c == "worldgen":
+        import argparse
+        parser = argparse.ArgumentParser(prog="gm.py worldgen")
+        parser.add_argument("--seed")
+        parser.add_argument("--size", choices=["small", "medium", "large"], default="medium")
+        parser.add_argument("--force", action="store_true")
+        parser.add_argument("--summary", action="store_true")
+        parser.add_argument("--countries", type=int, nargs=2, metavar=("MIN", "MAX"))
+        parser.add_argument("--sea", choices=["normal", "water", "land", "archipelago"], default="normal")
+        parser.add_argument("--climate", choices=["normal", "cold", "hot", "dry", "wet"], default="normal")
+        parser.add_argument("--danger", choices=["low", "normal", "high"], default="normal")
+        args = parser.parse_args(sys.argv[2:])
+        seed = args.seed
+        if seed is not None and seed.lstrip("-").isdigit():
+            seed = int(seed)
+        payload = vars(args) | {"token": host_token(), "seed": seed}
+        result = api("worldgen", payload)
+        print(json.dumps(result, ensure_ascii=False))
+        if not result.get("ok"):
+            sys.exit(1)
+    elif c == "world":
+        try:
+            if __package__:
+                from .world_ops import WorldError, world_command
+            else:
+                from world_ops import WorldError, world_command
+            world_command(cdir(), sys.argv[2:])
+        except WorldError as e:
+            sys.exit(f"world: {e}")
     else:
         print(__doc__)
 

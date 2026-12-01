@@ -257,28 +257,54 @@ const VIEWS=[
  ['quests','Задания',J=>arr(J.quests).length||arr(J.tails).length||arr(J.done).length,J=>`<h2>Задания</h2><p class="lead">Что вы взяли на себя и что тикает без вас.</p>
    ${arr(J.quests).length?`<div class="qgrid">${J.quests.map(quest).join('')}</div>`:'<p class="empty">Взятых заданий пока нет.</p>'}
    <div class="grid2">${arr(J.tails).length?`<div class="card" style="padding:14px 16px"><h3>Хвосты</h3><div class="qtails">${J.tails.map(([m,t,s])=>`<div class="tail"><span class="mk">${esc(m)}</span><div>${esc(t)}<small>${esc(s)}</small></div></div>`).join('')}</div></div>`:''}
-   ${arr(J.done).length?`<div class="card" style="padding:14px 16px"><h3>Выполнено и брошено</h3><div class="doneq">${J.done.map(([t,w,r])=>`<div><b><s>${esc(t)}</s></b> · ${esc(w)} — ${esc(r)}</div>`).join('')}</div></div>`:''}</div>`],
+   ${arr(J.done).length?`<div class="card" style="padding:14px 16px"><h3>Выполнено и брошено</h3><div class="doneq">${J.done.map(q=>Array.isArray(q)?q:[q?.t||q?.title||q?.name||q,q?.when||q?.w,q?.result||q?.r]).map(([t,w,r])=>`<div><b><s>${esc(t)}</s></b> · ${esc(w)} — ${esc(r)}</div>`).join('')}</div></div>`:''}</div>`],
  ['rep','Репутация',J=>arr(J.realms).length||arr(J.factions).length,J=>`<h2>Репутация</h2><p class="lead">Как к вам относятся державы и фракции.</p><div class="grid2">
    ${arr(J.realms).length?`<div class="card" style="padding:14px 16px;overflow-x:auto"><h3>Державы</h3><table class="rep"><tr><th>Держава</th><th>Слава</th><th>Розыск</th></tr>${J.realms.map(r=>`<tr><td>${esc(r.name)}${r.note?`<div class="note">${esc(r.note)}</div>`:''}</td><td>${track(r.fame||0,'fame')}</td><td>${track(r.wanted||0,'want')}</td></tr>`).join('')}</table></div>`:''}
    ${arr(J.factions).length?`<div class="card" style="padding:14px 16px"><h3>Фракции и люди</h3><div class="fac">${J.factions.map(f=>`<div>${esc(f.name)}${f.note?`<div class="note">${esc(f.note)}</div>`:''}</div>${meter(f.rel||0)}`).join('')}</div><p class="note" style="margin-top:10px">−3 — враг. 0 — не знают или всё равно. +3 — свои.</p></div>`:''}</div>`],
  ['clues','Улики',J=>arr(J.clues).length,J=>{const by={};arr(J.clues).forEach(c=>by[c.id]=c);
    return `<h2>Доска улик</h2><p class="lead">Всё, что вы узнали сами, и как это связано.</p><div class="cards">${J.clues.map(c=>`<div class="clue2"><b>${esc(c.t)}</b>${esc(c.text)}${c.src?`<small>${esc(c.src)}</small>`:''}${arr(c.links).length?`<div class="ln">↔ ${c.links.map(l=>esc(by[l]?by[l].t:l)).join(' · ')}</div>`:''}</div>`).join('')}</div>`}],
  ['codex','Кодекс',J=>arr(J.codex).some(g=>arr(g.entries).length),J=>`<h2>Кодекс</h2><p class="lead">Люди, места и силы мира — то, что вы о них знаете.</p>${arr(J.codex).filter(g=>arr(g.entries).length).map(g=>`<h3>${esc(g.title)}</h3>${g.note?`<p class="note" style="margin:-4px 0 10px">${esc(g.note)}</p>`:''}<div class="people" style="margin-bottom:20px">${g.entries.map(e=>`<div class="person"><b>${esc(e.n)}</b>${e.s?` <span class="chip">${esc(e.s)}</span>`:''}<div>${esc(e.t)}</div></div>`).join('')}</div>`).join('')}`],
- ['rules','Шпаргалка',J=>arr(J.rules).length,J=>`<h2>Шпаргалка</h2><p class="lead">Короткая выжимка из правил кампании.</p><div class="rules">${J.rules.map(c=>`<div class="card"><h3>${esc(c.title)}</h3><table>${arr(c.rows).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>`).join('')}</div>`]
+ ['rules','Шпаргалка',J=>arr(J.extras?.rules).length,J=>`<h2>Шпаргалка</h2><p class="lead">Короткая выжимка из правил кампании.</p><div class="rules">${J.extras.rules.map(c=>`<div class="card"><h3>${esc(c.title)}</h3><table>${arr(c.rows).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>`).join('')}</div>`],
+ ['extras','Прочее',J=>extraEntries(J).length,J=>`<h2>Прочее</h2><div class="cards">${extraEntries(J).map(([k,v])=>`<article class="card" style="padding:14px"><h3>${esc(k)}</h3>${extraValue(v)}</article>`).join('')}</div>`]
 ];
+function extraEntries(J){return Object.entries(J.extras||{}).filter(([k,v])=>k!=='banner'&&k!=='rules'&&v!=null)}
+function extraValue(v){
+  if(Array.isArray(v))return '<ul>'+v.map(x=>'<li>'+extraValue(x)+'</li>').join('')+'</ul>';
+  if(v&&typeof v==='object')return '<dl>'+Object.entries(v).map(([k,x])=>'<dt><b>'+esc(k)+'</b></dt><dd>'+extraValue(x)+'</dd>').join('')+'</dl>';
+  return esc(v);
+}
 function show(){const id=(location.hash||'').slice(1);const on=[...document.querySelectorAll('section.view')];const cur=on.find(s=>s.id==='v-'+id)||on[0];
   on.forEach(s=>s.classList.toggle('on',s===cur));document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',cur&&a.getAttribute('href')==='#'+cur.id.slice(2)?'page':'false'))}
 function render(J){
   document.title=$('#title').textContent=J.title||'Журнал отряда';
   $('#party').textContent=J.party?J.party+' · ':'';$('#when').textContent=J.when||'';
-  if(J.banner){$('#banner').hidden=false;$('#bannerT').textContent=J.banner.title||'';$('#bannerS').textContent=J.banner.text||''}
+  const banner=J.extras?.banner;$('#banner').hidden=!banner;
+  if(banner){$('#bannerT').textContent=banner.title||'';$('#bannerS').textContent=banner.text||''}
   const vs=VIEWS.filter(v=>v[2](J));
   $('#tabs').innerHTML=vs.map(v=>`<a href="#${v[0]}">${v[1]}</a>`).join('');
   $('#views').innerHTML=vs.length?vs.map(v=>`<section class="view" id="v-${v[0]}">${v[3](J)}</section>`).join(''):'<p class="empty">Мастер ещё заполняет журнал — разделы появятся по ходу игры.</p>';
   show()}
 addEventListener('hashchange',show);
-fetch('/world/journal.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(render)
-  .catch(()=>{$('#views').innerHTML='<p class="empty">Журнал пока пуст — мастер заполнит его по ходу игры.</p>'});
+let journalRequest=0;
+async function loadJournal(){
+  const request=++journalRequest;
+  try{
+    const response=await fetch('/journal/data',{cache:'no-store'});
+    if(!response.ok&&response.status!==404)throw new Error('journal');
+    const data=await response.json();
+    if(request!==journalRequest)return;
+    const top=window.scrollY;
+    render(data);
+    window.scrollTo(0,top);
+  }catch(e){
+    if(request===journalRequest&&!$('#views').children.length)
+      $('#views').textContent='Журнал пока недоступен.';
+  }
+}
+addEventListener('message',event=>{
+  if(event.origin===location.origin&&event.source===parent&&event.data?.type==='dnd-journal')loadJournal();
+});
+loadJournal();
 </script>
 </body>
 </html>

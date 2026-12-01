@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Движок поля и листов для мастера (DnD Clode). Запуск из папки data:
+"""Движок поля и листов для мастера (DnD Clode). Запуск из корня проекта или папки данных:
 
   python tools/engine.py stage <<'EOF'      броски/урон В ЧЕРНОВИК (игроки увидят после публикации ответа)
   atk Алгебра "Латник 1" +9 1d8+3
@@ -17,14 +17,13 @@ import sys
 import urllib.error
 import urllib.request
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if __package__:
+    from ._paths import data_dir, server_port
+else:
+    from _paths import data_dir, server_port
 
 
-def port():
-    try:
-        return json.load(open(os.path.join(ROOT, "status.json"), encoding="utf-8"))["port"]
-    except Exception:
-        return 8765
+ROOT = data_dir()
 
 
 def host_token():
@@ -35,7 +34,7 @@ def host_token():
 
 
 def api(path, **data):
-    req = urllib.request.Request(f"http://127.0.0.1:{port()}/api/{path}",
+    req = urllib.request.Request(f"http://127.0.0.1:{server_port(ROOT)}/api/{path}",
                                  json.dumps({"token": host_token(), **data}).encode("utf-8"),
                                  {"Content-Type": "application/json"})
     try:
@@ -65,7 +64,9 @@ def main():
     a = sys.argv[1:]
     if not a or a[0] in ("help", "-h", "--help"):
         print(__doc__)
-        src = os.path.join(os.path.dirname(ROOT), "dndapp", "engine", "board.py")
+        src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dndapp", "engine", "board.py")
+        if not os.path.isfile(src):
+            src = os.path.join(os.path.dirname(ROOT), "dndapp", "engine", "board.py")
         if os.path.exists(src):
             doc = open(src, encoding="utf-8").read().split('"""')[1]
             print(doc)
