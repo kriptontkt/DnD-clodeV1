@@ -25,8 +25,19 @@ PROMPT = ("Ты мастер DnD Clode. Прочитай data/МАСТЕРУ.md 
           "не указывай абсолютный путь к скрипту и не заключай путь к скрипту в кавычки. "
           "Других команд Bash не запускай. Папку кампании целиком не изучай и конспект не переписывай; "
           "большие файлы (скрытое, сейвы, правила) не читай целиком — только `python tools/gm.py search/tail`. "
+          "Экономия касается ТОЛЬКО чтения файлов, не текста: прочитай data/СТИЛЬ_МАСТЕРА.md и пиши "
+          "ответ полноценный, живой и подробный по нему (обычный ход ~2500–7000 знаков, каждому игроку — "
+          "своё место, конкретные детали, реплики NPC). Для живых деталей сцены можно 3–5 точечных "
+          "`gm.py search` по лору и скрытому. "
+          "ПЕРЕД записью ответа — чек-лист погружения (команды в блок <!--engine … --> по МАСТЕРУ.md): "
+          "1) прошло время → обнови title с «~ЧЧ:ММ» (от него фон дня/ночи); "
+          "2) сменилось место → строка place … scene=…; "
+          "3) начался бой → board <местность> и add врагов, если поля нет; в бою — ходы по полю. "
           "Ничего кроме хода не делай.")
-THINKING_TOKENS = 6000
+# Лимит «обдумывания». 6000 оказалось мало: ответы стали суше и вдвое короче нормы стиля.
+THINKING_TOKENS = 16000
+# Денежный потолок одного запуска: самый дорогой живой ход был $0,75, обычный — $0,1–0,5.
+BUDGET_USD = 1.50
 _slot = threading.Lock()
 _cancel = threading.Event()
 _threads = []
@@ -48,7 +59,8 @@ def command(executable, model, prompt, *, data=None):
             "--tools", "Read,Write,Edit,Bash", "--allowedTools", *allowed,
             "--permission-mode", "dontAsk", "--setting-sources", "",
             "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
-            "--disallowedTools", "mcp__*", "--no-session-persistence"]
+            "--disallowedTools", "mcp__*", "--no-session-persistence",
+            "--max-budget-usd", f"{BUDGET_USD:.2f}"]
 
 
 def signature(path):
@@ -181,6 +193,10 @@ def _attempt(model, executable, timeout, root, data, round_number, attempt,
     started = time.monotonic()
     entry = {"time": datetime.now().astimezone().isoformat(), "round": round_number,
              "model": model, "attempt": attempt, "exit_code": None}
+    try:  # какая кампания — чтобы в логе отличать тяжёлые миры от лёгких
+        entry["campaign"] = json.loads((data / "config.json").read_text(encoding="utf-8")).get("campaign")
+    except (OSError, ValueError, AttributeError):
+        pass
     reason = None
     try:
         prompt = PROMPT

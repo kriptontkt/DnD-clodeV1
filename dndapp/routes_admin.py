@@ -146,6 +146,39 @@ def reset(d, token, me):
     return {"ok": True}
 
 
+def rollback(d, token, me):
+    if not me.get("host"):
+        raise game.ApiError("Только для хоста", 403)
+    return {"ok": True, "round": game.rollback_last()}
+
+
+def campaign_delete(d, token, me):
+    """Удалить мир насовсем: папку кампании и её данные в базе. Нужна точная повторная запись названия."""
+    if not me.get("host"):
+        raise game.ApiError("Только для хоста", 403)
+    name = game.safe_name(d.get("name"))
+    if not name or name not in game.list_campaigns():
+        raise game.ApiError("Такого мира нет")
+    if d.get("confirm") != name:
+        raise game.ApiError("Подтверждение не совпало с названием мира — ничего не удалено")
+    if name == game.config["campaign"]:
+        raise game.ApiError("Это текущий мир. Сначала переключись на другой, потом удаляй")
+    if game.busy["api"] or game.autogm.running():
+        raise game.ApiError("Дождитесь ответа мастера", 409)
+    path = game.os.path.realpath(game.cdir(name))
+    root = game.os.path.realpath(game.CAMP)
+    if game.os.path.dirname(path) != root:      # только папка прямо внутри campaigns/
+        raise game.ApiError("Странный путь мира — удаление отменено")
+    import shutil
+    try:
+        shutil.rmtree(path)
+    except OSError as e:
+        raise game.ApiError(f"Не удалось удалить папку мира: {e}")
+    game.store.forget(name)
+    game.broadcast_state()
+    return {"ok": True}
+
+
 ROUTES = {
     "autogm_run": autogm_run,
     "force": force,
@@ -153,8 +186,10 @@ ROUTES = {
     "settings": settings,
     "music": music,
     "campaign": campaign,
+    "campaign_delete": campaign_delete,
     "kick": kick,
     "reset": reset,
+    "rollback": rollback,
 }
 
 

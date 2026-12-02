@@ -489,6 +489,7 @@ header,#composer{flex-shrink:0}
     <h2>Кампания</h2>
     <select id="camp"></select>
     <div class="row"><input id="newcamp" class="grow" placeholder="Название новой кампании"><button id="addcamp">Создать</button></div>
+    <button id="delcamp" title="Удалить мир насовсем: папку и всю историю. Текущий мир удалить нельзя — сначала переключись.">🗑 Удалить мир…</button>
     <label><small>Папка мира, если она лежит не в campaigns (иначе оставьте пустым)</small><input id="campfolder" placeholder="пусто — мир лежит в папке самой кампании"></label>
     <label><small>Описание кампании для мастера (правила, персонажи, папка игры)</small><textarea id="camptext" rows="6"></textarea></label>
     <button id="savecamp">Сохранить кампанию</button>
@@ -513,6 +514,7 @@ header,#composer{flex-shrink:0}
       <button id="autogmOpus">🤖 Opus</button>
     </div>
     <button id="retry" style="display:none">Повторить запрос к API</button>
+    <button id="rollback" style="display:none" title="Вернуть поле, HP, журнал и чат к моменту, когда ход ушёл мастеру. Заявки игроков останутся.">⏪ Откатить ход</button>
     <h2>Ответ мастера вручную</h2>
     <textarea id="gmtext" rows="5" placeholder="Вставьте сюда ответ Claude (или вступление) — он появится в общем чате."></textarea>
     <button id="gmsend" class="primary">Отправить в чат от мастера</button>
@@ -898,6 +900,7 @@ function render(s){
     $('autogmcontrols').style.display=!collect&&h.autogm!=='off'?'':'none';
     $('autogmSonnet').disabled=$('autogmOpus').disabled=!!(s.autogm_running||h.busy);
     $('err').textContent=h.gm_error||'';
+    {const r=h.rollback;$('rollback').style.display=r&&!s.autogm_running?'':'none';if(r)$('rollback').textContent='⏪ Откатить ход '+r.round+' (снимков: '+r.count+')'}
     $('retry').style.display=(!collect&&h.has_key&&!h.busy&&!s.autogm_running)?'':'none';
     $('keylbl').textContent='API-ключ Anthropic'+(h.has_key?' (сохранён; введите новый, чтобы заменить)':'');
     const sel=$('camp'),names=h.campaigns.includes(s.campaign)?h.campaigns:[s.campaign,...h.campaigns];
@@ -1388,6 +1391,12 @@ $('oocbtn').onclick=()=>{const v=$('action').value.trim();if(v)api('say',{text:v
 $('hosttoggle').onclick=()=>{panelOpen=!panelOpen;localStorage.setItem('dnd_panel',panelOpen?'1':'0');if(S)render(S)};
 $('hostclose').onclick=()=>{panelOpen=false;localStorage.setItem('dnd_panel','0');if(S)render(S);$('hosttoggle').focus()};
 $('camp').onchange=()=>api('campaign',{name:$('camp').value}).catch(()=>{});
+$('delcamp').onclick=()=>{const cur=S&&S.campaign,all=(S&&S.host&&S.host.campaigns||[]).filter(n=>n!==cur);
+  if(!all.length){alert('Удалять нечего: кроме текущего мира других нет.');return}
+  const name=(prompt('Какой мир удалить НАВСЕГДА? Впиши название точно:\n\n'+all.join('\n')+'\n\n(текущий мир «'+cur+'» удалить нельзя)')||'').trim();
+  if(!name)return;if(!all.includes(name)){alert('Нет такого мира: «'+name+'». Ничего не удалено.');return}
+  if(!confirm('Удалить мир «'+name+'» насовсем? Папка, сейвы, журнал, карта и вся история пропадут. Отменить будет нельзя.'))return;
+  api('campaign_delete',{name,confirm:name}).then(()=>alert('Мир «'+name+'» удалён.')).catch(e=>alert(e.message||e))};
 $('addcamp').onclick=()=>{const v=$('newcamp').value.trim();if(v)api('campaign',{name:v,create:true}).then(()=>{$('newcamp').value=''}).catch(()=>{})};
 $('worldgencreate').onclick=()=>generateWorld(false);
 $('worldgenreplace').onclick=()=>generateWorld(true);
@@ -1409,6 +1418,9 @@ $('copyturn').onclick=()=>copy($('pending').value);
 $('copyfull').onclick=()=>copy($('system').value+'\n\n'+$('pending').value);
 $('force').onclick=()=>api('force').catch(()=>{});
 $('retry').onclick=()=>api('retry').catch(()=>{});
+$('rollback').onclick=()=>{const r=S&&S.host&&S.host.rollback;if(!r)return;
+  if(!confirm('Откатить ход '+r.round+'? Ответ мастера пропадёт, поле, HP, инвентарь, журнал вернутся к моменту передачи хода. Заявки игроков останутся — нужно снова нажать «Готов».'))return;
+  api('rollback').catch(e=>alert(e.message||e))};
 $('autogmSonnet').onclick=()=>api('autogm_run',{model:'sonnet'}).catch(e=>toast(e.message));
 $('autogmOpus').onclick=()=>api('autogm_run',{model:'opus'}).catch(e=>toast(e.message));
 $('gmsend').onclick=()=>{const v=$('gmtext').value.trim();if(v)api('gm',{text:v}).then(()=>{$('gmtext').value=''}).catch(()=>{})};

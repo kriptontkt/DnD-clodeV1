@@ -43,6 +43,7 @@
 """
 import re
 import shlex
+import sys
 
 from . import dice, mapgen
 
@@ -120,8 +121,52 @@ def line_cells(a, b):
 
 
 # ---------- герои из party.json ----------
+_BAD_PARTY_SHAPES = set()
+
+
+def _bad_party_shape(field):
+    if field not in _BAD_PARTY_SHAPES:
+        _BAD_PARTY_SHAPES.add(field)
+        print(f"party.json: пропущены записи неподдерживаемого формата ({field})", file=sys.stderr)
+
+
+def _kv_rows(value):
+    if isinstance(value, dict):
+        if "k" in value and "v" in value:
+            return [(value["k"], value["v"])]
+        if "name" in value and "value" in value:
+            return [(value["name"], value["value"])]
+        return list(value.items())
+    if not isinstance(value, list):
+        _bad_party_shape("sheet.kv")
+        return []
+    rows = []
+    for row in value:
+        if isinstance(row, (list, tuple)) and len(row) >= 2:
+            rows.append((row[0], row[1]))
+        elif isinstance(row, dict):
+            if "k" in row and "v" in row:
+                rows.append((row["k"], row["v"]))
+            elif "name" in row and "value" in row:
+                rows.append((row["name"], row["value"]))
+            elif "ключ" in row:
+                rows.extend(row.items())
+            elif len(row) == 1:
+                rows.extend(row.items())
+            else:
+                _bad_party_shape("sheet.kv")
+        else:
+            _bad_party_shape("sheet.kv")
+    return rows
+
+
 def _kv(member, key):
-    for k, v in (member.get("sheet") or {}).get("kv", []) or []:
+    sheet = member.get("sheet")
+    if not isinstance(sheet, dict):
+        if sheet is not None:
+            _bad_party_shape("sheet")
+        return None
+    for k, v in _kv_rows(sheet.get("kv", [])):
         if str(k).lower().startswith(key.lower()):
             return v
     return None
@@ -134,21 +179,33 @@ def _num(v, default=0):
 
 def hero_view(m):
     """Что движку нужно знать о герое из party.json."""
+    if not isinstance(m, dict):
+        _bad_party_shape("members")
+        m = {}
     bars = m.get("bars") or []
+    if not isinstance(bars, list):
+        _bad_party_shape("bars")
+        bars = []
+    bars = [b for b in bars if isinstance(b, dict)]
     hp = next((b for b in bars if str(b.get("label", "")).upper() in ("HP", "ХП", "ЗДОРОВЬЕ")), None)
     stats = {}
-    for pair in (m.get("sheet") or {}).get("stats", []) or []:
+    sheet = m.get("sheet") if isinstance(m.get("sheet"), dict) else {}
+    raw_stats = sheet.get("stats", [])
+    if not isinstance(raw_stats, list):
+        _bad_party_shape("sheet.stats")
+        raw_stats = []
+    for pair in raw_stats:
         if isinstance(pair, (list, tuple)) and len(pair) == 2 and str(pair[0]).upper() in STATS:
             stats[str(pair[0]).upper()] = _num(pair[1], 10)
     text = m.get("text", "")
     ac = _kv(m, "КД") or (re.search(r"КД\s*(\d+)", text) or [None, None])[1]
     speed = _kv(m, "Скорость")
     return {
-        "key": "h:" + m["name"], "name": m["name"], "side": "us", "hero": True,
+        "key": "h:" + str(m.get("name") or "?"), "name": str(m.get("name") or "?"), "side": "us", "hero": True,
         "hp": hp.get("cur") if hp else None, "max": hp.get("max") if hp else None,
         "ac": _num(ac, 10), "speed": _num(speed, 9) if speed else 9,
         "init": _num(_kv(m, "Инициатива"), dice.mod_of(stats.get("ЛОВ", 10))),
-        "stats": stats, "cond": m.get("cond") or {},
+        "stats": stats, "cond": m.get("cond") if isinstance(m.get("cond"), dict) else {},
         "res": [b for b in bars if b is not hp], "icon": m.get("icon") or "", "color": m.get("color") or "",
     }
 
@@ -191,6 +248,30 @@ class Engine:
     def __init__(self, board, party):
         self.b = board
         self.party = party if isinstance(party, dict) else {}
+        if not isinstance(party, dict):
+            _bad_party_shape("root")
+        members = self.party.get("members", [])
+        if not isinstance(members, list):
+            _bad_party_shape("members")
+            self.party["members"] = []
+        for member in self.party.get("members", []):
+            if not isinstance(member, dict):
+                _bad_party_shape("members")
+                continue
+            for field in ("bars", "items"):
+                value = member.get(field, [])
+                if value is not None and not isinstance(value, list):
+                    _bad_party_shape(field)
+                    member[field] = []
+                elif isinstance(value, list):
+                    valid = ([x for x in value if isinstance(x, dict)] if field == "bars" else
+                             [x for x in value if isinstance(x, (dict, str, int, float))])
+                    if len(valid) != len(value):
+                        _bad_party_shape(field)
+                        member[field] = valid
+            if member.get("cond") is not None and not isinstance(member.get("cond"), dict):
+                _bad_party_shape("cond")
+                member["cond"] = {}
         self.party_changed = False
         self.out = []
         self.public_records = []
@@ -1164,7 +1245,9 @@ class Engine:
                 red = f", броня −{kw['reduce']} → {dealt}" if kw.get("reduce") else ""
                 private = f"🎲 Урон: {dmg}{' (крит)' if crit else ''} = {det} = {total}{red} · HP {before} → {after}"
                 self.emit(private, private if tgt.get("hero") else
-                          f"🎲 {tgt['name']}: урон {dealt} · {wound_word(after, tgt.get('max'))}", tgt)
+                          # кости урона игроки видят всегда — скрываются только HP цели
+                          f"🎲 Урон: {dmg}{' (крит)' if crit else ''} = {det} = {total}{red} → "
+                          f"{tgt['name']}: урон {dealt} · {wound_word(after, tgt.get('max'))}", tgt)
 
     def _save_mod(self, e, stat, extra):
         if e["name"] in extra:

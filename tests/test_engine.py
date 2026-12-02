@@ -279,6 +279,68 @@ class GameIntegration(unittest.TestCase):
             self.assertEqual(len(payload["messages"]), 150)
             self.assertTrue(all(m["text"] == "SYNTH_PUBLIC" for m in payload["messages"]))
 
+    def test_campaign_delete(self):
+        other = os.path.join(app.CAMP, "Старый мир")
+        os.makedirs(os.path.join(other, "03_МИР"))
+        with open(os.path.join(other, "party.json"), "w", encoding="utf-8") as f:
+            f.write("{}")
+        app.store.put("Старый мир", "board", {"x": 1})
+        for token, data, why in (
+                ("P", {"name": "Старый мир", "confirm": "Старый мир"}, "гость"),
+                ("H", {"name": "Старый мир", "confirm": "старый"}, "подтверждение не совпало"),
+                ("H", {"name": "Т", "confirm": "Т"}, "текущий мир"),
+                ("H", {"name": "../config", "confirm": "../config"}, "путь наружу"),
+                ("H", {"name": "Нет такого", "confirm": "Нет такого"}, "нет мира")):
+            with self.subTest(why), self.assertRaises(app.ApiError):
+                app.handle_api("campaign_delete", dict(data, token=token))
+        self.assertTrue(os.path.isdir(other))
+        self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(app.CAMP), "config.json")))
+        app.handle_api("campaign_delete", {"token": "H", "name": "Старый мир", "confirm": "Старый мир"})
+        self.assertFalse(os.path.exists(other))
+        self.assertNotIn("Старый мир", app.list_campaigns())
+        self.assertIsNone(app.store.get("Старый мир", "board"))
+        self.assertIn("Т", app.list_campaigns())
+
+    def test_rollback_restores_turn(self):
+        """Ход ушёл мастеру → мастер сменил HP/поле/журнал и ответил → откат возвращает всё к сбору заявок."""
+        with patch.object(app.autogm, "running", Mock(return_value=False)), \
+                patch.object(app, "start_autogm", Mock()), patch.object(app, "write_turn_file", Mock(return_value=True)):
+            app.handle_api("act", {"token": "H", "text": "бью Латника"})
+            app.handle_api("act", {"token": "P", "text": "стреляю"})
+            rnd = app.state["round"]
+            enemy_before = app.engine().find("Латник 1")["hp"]
+            journal = os.path.join(app.world_root(), "journal.json")
+            self.assertFalse(os.path.exists(journal))
+            app.finish_turn()
+            self.assertEqual(app.state["phase"], "gm")
+            self.assertEqual(app.rollback_info()["round"], rnd)
+            app.handle_api("engine", {"token": "H", "cmd": 'hp "Латник 1" -10'})
+            app.handle_api("engine", {"token": "H", "cmd": "hp Алгебра -20", "stage": True})
+            with open(journal, "w", encoding="utf-8") as f:
+                json.dump({"quests": [{"n": "новое"}]}, f)
+            app.publish_reply("Ответ мастера.")
+            self.assertEqual(self.party_hp(), 30)
+            self.assertEqual(app.state["round"], rnd + 1)
+            with self.assertRaises(app.ApiError):
+                app.handle_api("rollback", {"token": "P"})          # гость не может
+            out = app.handle_api("rollback", {"token": "H"})
+        self.assertEqual(out["round"], rnd)
+        self.assertEqual(app.state["round"], rnd)
+        self.assertEqual(app.state["phase"], "collect")
+        self.assertEqual(app.state["ready"], [])
+        self.assertFalse(any(m["kind"] in ("gm", "turn") and m.get("round") == rnd for m in app.state["messages"]))
+        self.assertEqual(sorted(m["text"] for m in app.round_actions()), ["бью Латника", "стреляю"])
+        self.assertEqual(app.engine().find("Латник 1")["hp"], enemy_before)
+        self.assertEqual(self.party_hp(), 50)
+        self.assertFalse(os.path.exists(journal))
+        self.assertIsNone(app.rollback_info())
+        with self.assertRaises(app.ApiError):
+            app.handle_api("rollback", {"token": "H"})              # снимков больше нет
+        # после перезагрузки из SQLite — то же состояние
+        app.load_campaign("Т")
+        self.assertEqual(app.state["round"], rnd)
+        self.assertFalse(any(m["kind"] == "gm" for m in app.state["messages"]))
+
     def test_stage_is_invisible_until_reply_published(self):
         app.state.update(phase="gm", round=7, pending_turn="ХОД 7")
         r = app.handle_api("engine", {"token": "H", "cmd": "hp Алгебра -20", "stage": True})

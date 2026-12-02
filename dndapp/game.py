@@ -14,6 +14,7 @@ import os
 import random
 import re
 import secrets
+import shlex
 import subprocess
 import threading
 import unicodedata
@@ -616,6 +617,8 @@ GUIDE_LINES = [
     "2. ВСЕ броски хода — ОДНИМ вызовом: python tools/engine.py stage с героями и врагами в одном списке",
     "   (вне поля — команды roll/check). Не бросать по одному.",
     "3. Записать reply.md: заголовок, текст, в конце блок <!--engine … --> (урон, перемещения, предметы).",
+    "   В заголовок добавь метки time=~ЧЧ:ММ (или утро/день/вечер/ночь), scene=… и place=\"…\" при изменении сцены.",
+    "   Метку combat=start|on|end ставь всегда по состоянию боя: это дешевле отдельных команд.",
     "4. Сейв/конспект/скрытое — только когда в ходе случилось важное (новый факт, смерть, веха), не каждый ход.",
     "   party.json движок обновляет сам: HP (hp), мана (res), инвентарь (item/give/take), часы угроз (clock).",
     "   Руками — только заголовок и редкие поля. Те же команды — в блок <!--engine … --> ответа:",
@@ -663,7 +666,7 @@ GUIDE_LINES = [
     "  \"recap\": {\"title\": \"Ранее…\", \"text\": \"…\"} — «Ранее в сериях» (обновлять при сохранении);",
     "  \"npc\": [{\"n\": \"Йенна\", \"re\": \"Йенн[а-яё]*\", \"icon\": \"🦊\", \"c\": \"#e2702f\", \"d\": \"кто это\"}] — значки NPC в тексте;",
     "  \"map\": {…} — фигурка на карте мира: ставится командой travel (см. ниже), руками не трогать;",
-    "  у members — \"sheet\": лист персонажа по клику на имя (stats, kv, abil, status, gear).",
+    "  у members — \"sheet\": лист персонажа по клику на имя (stats, kv, abil, status, gear); kv — пары [\"КД\",\"15\"].",
     "Голосование в ответе: строка [[vote: Вариант 1 | Вариант 2 | Вариант 3]] — у игроков кнопки, итог придёт в turn.md.",
     "Летопись: chronicle.json в папке мира — [{\"ch\": \"Глава 3. Лиса\", \"items\": [{\"d\": \"13 Листопада\", \"t\": \"…\", \"r\": 62}]}] (r — номер хода).",
     "Эффекты в тексте ответа (отдельной строкой, игроки видят только эффект): [[fx: shake]] — тряска, [[fx: flash]] — вспышка,",
@@ -821,6 +824,7 @@ def write_turn_file():
         f"Кампания: {config['campaign']}",
         "Состояние: " + (f"ЖДЁТ ОТВЕТА МАСТЕРА (ход {state['round']})" if waiting
                          else f"игроки ещё пишут ход {state['round']}, отвечать пока не на что"),
+        *scene_marker_lines(),
         "", "Как ответить: записать ответ мастера в файл reply.md рядом с этим файлом (UTF-8).",
         "ПЕРВОЙ строкой reply.md — заголовок, ровно такой (игроки его не увидят):",
         "  " + (reply_header() if waiting else "(ход ещё не передан мастеру — отвечать не на что)"),
@@ -951,7 +955,7 @@ def load_party():
 
 
 REPLY_HDR_RE = re.compile(r"\A\ufeff?\s*<!--\s*dnd-reply\b(.*?)-->[ \t]*(?:\r?\n)?", re.S)
-ATTR_RE = re.compile(r'([a-z_]+)\s*=\s*"([^"]*)"')
+ATTR_RE = re.compile(r'([a-z_]+)\s*=\s*(?:"([^"]*)"|([^\s]+))')
 
 
 def reply_header(extra=False):
@@ -999,7 +1003,8 @@ def _last_result(status, reason="", **extra):
 def check_reply(raw):
     """(текст без заголовка, атрибуты, причина отказа или None)."""
     m = REPLY_HDR_RE.match(raw)
-    attrs = dict(ATTR_RE.findall(m.group(1))) if m else {}
+    attrs = ({item.group(1): item.group(2) if item.group(2) is not None else item.group(3)
+              for item in ATTR_RE.finditer(m.group(1))} if m else {})
     body = (raw[m.end():] if m else raw).strip()
     if not body:
         return body, attrs, "пустой ответ"
@@ -1026,7 +1031,89 @@ class PublishError(Exception):
 last_engine = {"out": [], "error": ""}
 
 
-def _after_publish(block, was_turn=False):
+def _time_title(title, value):
+    value = str(value or "").strip()
+    dayparts = {"утро": "~07:00", "morning": "~07:00", "день": "~12:00", "day": "~12:00",
+                "вечер": "~19:00", "evening": "~19:00", "ночь": "~23:00", "night": "~23:00"}
+    clock = dayparts.get(value.lower())
+    if clock is None:
+        match = re.fullmatch(r"~?(\d{1,2}):(\d{2})", value)
+        if not match or int(match.group(1)) > 23 or int(match.group(2)) > 59:
+            return None
+        clock = f"~{int(match.group(1)):02d}:{int(match.group(2)):02d}"
+    title = str(title or "").strip()
+    if re.search(r"~\d{1,2}:\d{2}", title):
+        return re.sub(r"~\d{1,2}:\d{2}", clock, title, count=1)
+    return f"{title} · {clock}".strip(" ·")
+
+
+def _title_clock(title):
+    match = re.search(r"~?(\d{1,2}):(\d{2})", str(title or ""))
+    return f"~{int(match.group(1)):02d}:{match.group(2)}" if match else None
+
+
+def _scene_marker_engine(attrs, *, before_block=False, block=""):
+    """Apply reply header marks through the same Engine commands available to the GM."""
+    party = load_party() or {}
+    combat = str(attrs.get("combat", "")).lower()
+    board_now = engine()
+    has_field = bool(board_now.b.get("w") and board_now.b.get("tiles"))
+    commands = []
+    place = attrs.get("place")
+    scene = attrs.get("scene")
+    title = _time_title(party.get("title"), attrs["time"]) if attrs.get("time") else None
+    place_args = [shlex.quote(str(place))] if place else []
+    if scene:
+        place_args.append("scene=" + shlex.quote(str(scene)))
+    if title:
+        place_args.append("title=" + shlex.quote(title))
+    place_command = "place " + " ".join(place_args) if place_args else ""
+    if before_block:
+        has_board_command = bool(re.search(r"(?im)^\s*board(?:\s|$)", block))
+        if combat == "start" and not has_field and not has_board_command:
+            # Establish the requested scene before board resolves its biome.
+            if scene:
+                commands.append("place scene=" + shlex.quote(str(scene)))
+            # c_board resolves the omitted biome from the just-updated party scene.
+            commands.append("board")
+        elif combat == "start" and has_field and not board_now.b.get("on"):
+            commands.append("board on")
+    else:
+        if place_command:
+            commands.append(place_command)
+        if combat == "end" and board_now.b.get("on"):
+            commands.append("board off")
+        elif combat == "start" and has_field and not board_now.b.get("on"):
+            commands.append("board on")
+    if not commands:
+        return
+    eng = engine()
+    eng.run("\n".join(commands), keep_going=True)
+    commit_engine(eng)
+    if eng.errors:
+        notify_host(f"Не применились метки ответа мастера: {len(eng.errors)}")
+
+
+def _update_scene_marker_history(attrs, was_turn):
+    if not was_turn:
+        return
+    key = "scene_markers"
+    markers = store.get(config["campaign"], key) or {"unchanged_turns": 0, "combat": ""}
+    current_time = _title_clock((load_party() or {}).get("title"))
+    previous_time = markers.get("time")
+    if previous_time is None:
+        markers["unchanged_turns"] = 0 if attrs.get("time") else 1
+    elif current_time != previous_time:
+        markers["unchanged_turns"] = 0
+    else:
+        markers["unchanged_turns"] = int(markers.get("unchanged_turns", 0)) + 1
+    markers["time"] = current_time
+    if str(attrs.get("combat", "")).lower() in ("start", "on", "end"):
+        markers["combat"] = str(attrs["combat"]).lower()
+    store.put(config["campaign"], key, markers)
+
+
+def _after_publish(block, was_turn=False, attrs=None):
     """После ответа мастера: черновик бросков → в игру, планы хода игроков → фишки на поле,
     затем команды из блока <!--engine--> (move в них перекрывает план)."""
     last_engine.update(out=[], error="")
@@ -1037,6 +1124,8 @@ def _after_publish(block, was_turn=False):
         print("Анкеты:", e)
     try:
         apply_stage()
+        attrs = attrs or {}
+        _scene_marker_engine(attrs, before_block=True, block=block)
         if was_turn:
             sidekick.talk_seen(store, config["campaign"])
             eng = engine()
@@ -1057,6 +1146,8 @@ def _after_publish(block, was_turn=False):
                 # хосту — без текста команд: он тоже играет, а в командах имена и места наперёд
                 notify_host(f"Не сработало команд мастера: {len(eng.errors)} — мастер увидит и поправит в следующем ответе. "
                             "Остальное применено.")
+        _scene_marker_engine(attrs, before_block=False)
+        _update_scene_marker_history(attrs, was_turn)
         if was_turn:                             # новый ход героев: метры считаются от того, где фишка стоит сейчас
             eng = engine()
             if eng.b.get("on"):
@@ -1072,7 +1163,7 @@ def _after_publish(block, was_turn=False):
         notify_host("Сбой движка после ответа мастера — мастер увидит в следующем ходе.")
 
 
-def publish_reply(body):
+def publish_reply(body, attrs=None):
     """Сначала сообщение в состояние и сейв на диск, потом рассылка. Сейв не лёг — откат состояния."""
     body, block = run_reply_block(body)
     snap = copy.deepcopy(state)
@@ -1101,7 +1192,7 @@ def publish_reply(body):
     send_all("msg", m)
     if config.get("llm_helpers", True):
         sidekick.summarize_later([m], config["campaign"], chron=True)
-    _after_publish(block, was_turn)
+    _after_publish(block, was_turn, attrs)
     write_turn_file()
     broadcast_state()
     return answered
@@ -1127,7 +1218,7 @@ def process_reply_file(sig):
             _last_result("rejected", reason, file=os.path.relpath(dst, BASE))
             return "rejected", reason
         try:
-            answered = publish_reply(body)
+            answered = publish_reply(body, attrs=attrs)
         except PublishError as e:
             notify_host(str(e))
             _last_result("failed", str(e))
@@ -1284,7 +1375,7 @@ def public_state(token):
         out["host"] = {"mode": config["mode"], "has_key": bool(config["api_key"]),
                        "autogm": config.get("autogm", "auto"),
                        "model": config["model"], "system": config["system"],
-                       "pending_turn": state["pending_turn"],
+                       "pending_turn": state["pending_turn"], "rollback": rollback_info(),
                        "gm_error": state["gm_error"], "busy": busy["api"],
                        "campaigns": list_campaigns(), "campaign_text": campaign_text(),
                        "campaign_folder": campaign_folder(),
@@ -1358,6 +1449,78 @@ def add_message(kind, text, author="", **extra):
     return m
 
 
+# ---- Откат хода мастера -----------------------------------------------------------------
+# Перед каждой передачей хода мастеру снимаем всё, что мастер может поменять: состояние игры,
+# поле и черновики в SQLite, панель отряда, журнал, летопись, карту мира. Откат возвращает
+# игру к сбору заявок этого хода (заявки на месте, «готов» сброшен). Храним последние ROLLBACK_KEEP.
+ROLLBACK_KEEP = 3
+ROLLBACK_FILES = ("party.json", "journal.json", "chronicle.json", "world.json",
+                  os.path.join("99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ", "world_gm.json"))
+ROLLBACK_KV = ("board", "board_stage", "party_stage", "public_rolls")
+
+
+def _rollback_paths():
+    roots = {os.path.realpath(world_root()), os.path.realpath(cdir())}
+    return [os.path.join(r, rel) for r in sorted(roots) for rel in ROLLBACK_FILES]
+
+
+def take_turn_snapshot():
+    """Вызывается под lock в finish_turn, до сообщения «ХОД N»."""
+    camp = config["campaign"]
+    files = {}
+    for path in _rollback_paths():
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                files[path] = f.read()
+        except FileNotFoundError:
+            files[path] = None
+        except OSError:
+            continue
+    snap = {"round": state["round"], "ts": int(time.time()), "state": copy.deepcopy(state),
+            "files": files, "kv": {k: store.get(camp, k) for k in ROLLBACK_KV}}
+    snaps = (store.get(camp, "rollback") or [])[-(ROLLBACK_KEEP - 1):] + [snap]
+    store.put(camp, "rollback", snaps)
+
+
+def rollback_info():
+    snaps = store.get(config["campaign"], "rollback") or []
+    return {"round": snaps[-1]["round"], "count": len(snaps)} if snaps else None
+
+
+def rollback_last():
+    """Вернуть игру к сбору заявок последнего хода, переданного мастеру. Под lock."""
+    camp = config["campaign"]
+    snaps = store.get(camp, "rollback") or []
+    if not snaps:
+        raise ApiError("Откатывать нечего: снимков ходов ещё нет")
+    if autogm.running():
+        raise ApiError("Мастер сейчас отвечает — дождись ответа или ошибки", 409)
+    snap = snaps.pop()
+    for path, text in snap["files"].items():
+        try:
+            if text is None:
+                if os.path.exists(path):
+                    os.remove(path)
+            else:
+                _atomic_write(path, lambda f, s=text: f.write(s))
+        except OSError as e:
+            print("Откат: не удалось вернуть", os.path.basename(path), e)
+    for k, v in snap["kv"].items():
+        store.put(camp, k, v)
+    state.clear()
+    state.update(snap["state"])
+    state.update(phase="collect", ready=[], pending_turn=None, gm_error=None)
+    store.put(camp, "rollback", snaps)
+    save()
+    write_turn_file()
+    send_all("reset", {})
+    hub.mark("init")
+    check_journal_changes()
+    check_world_changes()
+    broadcast_state()
+    return snap["round"]
+
+
 def finish_turn():
     """Собирает действия всех игроков в один ход и передаёт мастеру."""
     lines = [f"ХОД {state['round']}"]
@@ -1388,6 +1551,10 @@ def finish_turn():
     except Exception as e:
         print("Планы хода:", e)
     text = "\n".join(lines)
+    try:
+        take_turn_snapshot()
+    except Exception as e:  # снимок — страховка, ход из-за него не должен вставать
+        print("Снимок хода для отката не сохранён:", e)
     add_message("turn", text)
     state.update(phase="gm", pending_turn=text, ready=[], rolls=[], gm_error=None, gm_since=time.time())
     save()
@@ -1722,10 +1889,32 @@ AC_RE = re.compile(r"\s*·\s*КД\s*\d+")
 
 ENEMY_NUMBERS_RE = re.compile(
     r"\b(?:КД|HP|ХП|хиты)\s*[:=]?\s*\d+(?:\s*/\s*\d+)?(?:\s*→\s*\d+)?"
-    r"|\b\d+\s*/\s*\d+\s*(?:HP|ХП)\b", re.I)
+    r"|\b\d+\s*/\s*\d+\s*(?:HP|ХП)\b"
+    r"|\b\d+\s*(?:HP|ХП|хит(?:а|ов)?)\b", re.I)
 
 
 _public_context_cache = None
+
+
+def _stem_pattern(name):
+    """Имя с учётом падежей: «Мать-Сирота» ловит и «Матери-Сироты», «Латник 1» — «Латника 1».
+    Каждое слово режется до основы (без 1–2 последних букв) + любые окончания."""
+    def word(w):
+        if not w.isalpha() or len(w) <= 3:
+            return re.escape(w)
+        return re.escape(w[:max(3, len(w) - (1 if len(w) <= 4 else 2))]) + r"\w*"
+    return "".join(word(p) if p and p.isalnum() else re.escape(p) for p in re.split(r"(\W+)", name))
+
+
+def _names_regex(names):
+    """(regex, {имя группы: каноническое имя}). Длинные имена раньше коротких."""
+    if not names:
+        return None, {}
+    canonical, parts = {}, []
+    for i, n in enumerate(sorted(names, key=len, reverse=True)):
+        canonical[f"n{i}"] = n
+        parts.append(f"(?P<n{i}>{_stem_pattern(n)})")
+    return re.compile(r"(?<!\w)(?:" + "|".join(parts) + r")(?!\w)", re.I), canonical
 
 
 def _public_context():
@@ -1753,8 +1942,7 @@ def _public_context():
     enemies.discard("")
     enemies -= heroes
     names = heroes | enemies
-    canonical = {n.casefold(): n for n in names}
-    name_re = re.compile(r"(?<!\w)(" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) + r")(?!\w)", re.I) if names else None
+    name_re, canonical = _names_regex(names)
     context = (heroes, enemies, {r["private"]: r["public"] for r in records}, canonical, name_re)
     _public_context_cache = (key, context)
     return context
@@ -1775,10 +1963,10 @@ def public_text(text, context=None):
         elif found:
             # A hero's segment on a mixed line remains untouched.
             prefix = line[:found[0].start()]
-            pieces = [ENEMY_NUMBERS_RE.sub("", prefix) if all(canonical[m.group().casefold()] in enemies for m in found) else prefix]
+            pieces = [ENEMY_NUMBERS_RE.sub("", prefix) if all(canonical[m.lastgroup] in enemies for m in found) else prefix]
             for i, match in enumerate(found):
                 segment = line[match.start():found[i + 1].start() if i + 1 < len(found) else len(line)]
-                pieces.append(ENEMY_NUMBERS_RE.sub("", segment) if canonical[match.group().casefold()] in enemies else segment)
+                pieces.append(ENEMY_NUMBERS_RE.sub("", segment) if canonical[match.lastgroup] in enemies else segment)
             line = "".join(pieces)
             line = re.sub(r"·\s*·", "·", line)
             line = re.sub(r"\(\s*[,;]?\s*\)", "", line)
@@ -1886,6 +2074,31 @@ def place_lines():
             "Отряд ушёл в другое место или прошло время — в блоке <!--engine--> строка:",
             "  place \"Место · регион\" scene=forest title=\"День N · время · где\"",
             "  (фон: dungeon forest jungle plain mountains sea shore desert frost cursed town castle)", ""]
+
+
+def scene_marker_lines():
+    """Короткая серверная сводка и только нужные мастеру напоминания."""
+    party = load_party() or {}
+    b = engine().b
+    has_field = bool(b.get("w") and b.get("tiles"))
+    in_combat = bool(b.get("on") or party.get("combat"))
+    current_time = _title_clock(party.get("title")) or "—"
+    lines = [f"Сцена сейчас: время {current_time} · сцена {party.get('scene') or '—'} · "
+             f"место {party.get('place') or '—'} · бой {'да' if in_combat else 'нет'}"]
+    if state.get("phase") != "gm":
+        return lines + [""]
+    markers = store.get(config["campaign"], "scene_markers") or {}
+    alerts = []
+    if markers.get("combat") in ("start", "on") and not has_field:
+        alerts.append("⚠ Бой без поля")
+    try:
+        reminder_after = max(1, int(config.get("scene_time_reminder_turns", 5)))
+        unchanged = max(0, int(markers.get("unchanged_turns", 0)))
+    except (TypeError, ValueError):
+        reminder_after, unchanged = 5, 0
+    if unchanged >= reminder_after:
+        alerts.append(f"⏱ Время не менялось {unchanged} ходов")
+    return lines + (alerts + [""] if alerts else [""])
 
 
 def world_lines():
