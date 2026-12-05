@@ -382,6 +382,12 @@ function card(p){
   body.textContent=[p?.desc,p?.character,p?.resources?(Array.isArray(p.resources)?p.resources.join(', '):p.resources):'']
     .filter(Boolean).join('\n\n');
   detail.replaceChildren(title,meta,body);
+  // У поселений и точек интереса есть план местности (генерируется по сиду мира).
+  if(p?.world_id&&['capital','city','деревня','подземелье','руины','башня','святилище','логово'].includes(p.kind)){
+    const plan=document.createElement('a');plan.href='/map/loc?id='+encodeURIComponent(p.world_id);
+    plan.textContent='🏘 Открыть план';plan.style.cssText='display:inline-block;margin-top:6px;color:#f4d79d';
+    detail.append(plan);
+  }
 }
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001),e.offsetX,e.offsetY)},{passive:false});
 canvas.addEventListener('pointerdown',e=>{
@@ -421,6 +427,11 @@ async function load(){
     const refit=!world||world.width!==next.width||world.height!==next.height;
     prepare(next);
     world=next;countries=new Map(world.countries.map(c=>[c.id,c]));
+    if(next.seed!=null){   // сид видит только хост (игрокам сервер его не отдаёт)
+      let s=document.getElementById('seedv');
+      if(!s){s=document.createElement('small');s.id='seedv';s.style.userSelect='all';document.querySelector('nav').append(s)}
+      s.textContent='сид: '+next.seed;
+    }
     places=[...world.countries.flatMap(c=>[c.capital,...c.cities]),...world.pois,...world.mountains,...world.lakes,...world.seas];
     canvas.dataset.discovered=String(world.discovered.length);
     canvas.dataset.party=world.party?[world.party.x,world.party.y].join(','):'';

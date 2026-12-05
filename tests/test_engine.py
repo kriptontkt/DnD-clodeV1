@@ -323,8 +323,12 @@ class GameIntegration(unittest.TestCase):
             self.assertEqual(app.state["round"], rnd + 1)
             with self.assertRaises(app.ApiError):
                 app.handle_api("rollback", {"token": "P"})          # гость не может
-            out = app.handle_api("rollback", {"token": "H"})
+            with patch.object(app.hub, "tokens", Mock(return_value=["H", "P"])), \
+                    patch.object(app.hub, "push", wraps=app.hub.push) as push:
+                out = app.handle_api("rollback", {"token": "H"})
         self.assertEqual(out["round"], rnd)
+        pushed = [c for c in push.call_args_list if c.args and c.args[0] == "init"]
+        self.assertTrue(pushed, "после отката подключённые клиенты должны получить init")
         self.assertEqual(app.state["round"], rnd)
         self.assertEqual(app.state["phase"], "collect")
         self.assertEqual(app.state["ready"], [])

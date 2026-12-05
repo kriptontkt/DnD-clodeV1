@@ -1,6 +1,7 @@
 """Run one Claude Code turn in a background thread."""
 import json
 import os
+import shutil
 import re
 from pathlib import Path
 import subprocess
@@ -33,6 +34,8 @@ PROMPT = ("Ты мастер DnD Clode. Прочитай data/МАСТЕРУ.md 
           "1) прошло время → обнови title с «~ЧЧ:ММ» (от него фон дня/ночи); "
           "2) сменилось место → строка place … scene=…; "
           "3) начался бой → board <местность> и add врагов, если поля нет; в бою — ходы по полю. "
+          "Если `tools/engine.py` или `tools/gm.py` не запускаются — НЕ выдумывай броски и средние значения: "
+          "запиши в reply только короткое сообщение вне игры с текстом ошибки и не разрешай заявки. "
           "Ничего кроме хода не делай.")
 # Лимит «обдумывания». 6000 оказалось мало: ответы стали суше и вдвое короче нормы стиля.
 THINKING_TOKENS = 16000
@@ -116,6 +119,32 @@ def denial_details(denials):
     return details
 
 
+class _NoPython(Exception):
+    pass
+
+
+def find_python_dir(root=None):
+    """Папка с python.exe для команд мастера. None — не нашли (тогда ход мастеру не отдаём)."""
+    if not getattr(sys, "frozen", False):
+        return Path(sys.executable).parent
+    explicit = os.environ.get("DND_PYTHON")
+    if explicit and Path(explicit).is_file():
+        return Path(explicit).parent
+    starts = [Path(sys.executable).resolve().parent] + ([Path(root).resolve()] if root else [])
+    for start in starts:                       # .venv проекта: dist/DnD/DnD.exe → ../../.venv
+        for folder in [start, *start.parents][:5]:
+            py = folder / ".venv" / "Scripts" / "python.exe"
+            if py.is_file():
+                return py.parent
+    found = shutil.which("python")
+    if found and "WindowsApps" not in found:   # заглушка Microsoft Store — не настоящий Python
+        return Path(found).parent
+    local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Python"
+    for py in sorted(local.glob("Python3*/python.exe"), reverse=True):
+        return py.parent
+    return None
+
+
 def _size(value):
     if isinstance(value, str):
         return len(value)
@@ -170,7 +199,18 @@ def parse_output(text):
     return payload, steps[:60]
 
 
+def tools_root(root, data):
+    """Папка, из которой мастер зовёт `python tools/gm.py`: там, где реально лежит tools/gm.py.
+    Из исходников это корень проекта; из собранного .exe — папка проекта рядом с dist или сама data/
+    (у друзей data лежит рядом с .exe, а инструменты копируются в data/tools)."""
+    for folder in (Path(root), Path(data).parent, Path(data)):
+        if (folder / "tools" / "gm.py").is_file() and (folder / "tools" / "engine.py").is_file():
+            return folder
+    return Path(root)
+
+
 def _run(model, executable, timeout, root, data, round_number, published, current, done):
+    root = tools_root(root, data)
     reply = data / "reply.md"
     before = signature(reply)
     reason = None
@@ -207,9 +247,13 @@ def _attempt(model, executable, timeout, root, data, round_number, attempt,
         env = dict(os.environ, DND_AUTOGM_DATA=str(data))
         # Ограничить «обдумывание»: ход в большой кампании давал ~14k токенов вывода.
         env.setdefault("MAX_THINKING_TOKENS", str(THINKING_TOKENS))
-        if os.name == "nt" and not getattr(sys, "frozen", False):
-            # Give Git Bash the server's working Python without changing the host PATH.
-            env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
+        if os.name == "nt":
+            # Мастеру нужен Python для `python tools/gm.py` и `engine.py` (кубы, поле, HP).
+            # Из исходников — тот же, что у сервера; из собранного .exe — ищем рядом/в системе.
+            py_dir = find_python_dir(root)
+            if py_dir is None:
+                raise _NoPython()
+            env["PATH"] = str(py_dir) + os.pathsep + env.get("PATH", "")
         with tempfile.TemporaryFile() as output:
             with subprocess.Popen(command(executable, model, prompt, data=data), cwd=root, env=env,
                                   stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL,
@@ -247,6 +291,10 @@ def _attempt(model, executable, timeout, root, data, round_number, attempt,
             reason = f"CLI завершился с кодом {entry['exit_code']}"
         elif signature(reply) in (None, before) and not published():
             reason = "reply.md не появился"
+    except _NoPython:
+        reason = ("не найден Python для команд движка (кубы, поле, HP) — ход мастеру не отдан, "
+                  "броски не выдуманы. Запусти игру из исходников или поставь Python")
+        entry["error"] = reason
     except FileNotFoundError:
         reason = "Claude CLI не найден"
     except subprocess.TimeoutExpired:

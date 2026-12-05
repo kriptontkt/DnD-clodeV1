@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта локации</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{color:#f3e4c6;background:#1b211c;font:15px Georgia,serif}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+nav,aside{position:absolute;background:#1e2529f5;border:1px solid #6b6048;padding:10px 12px;box-shadow:0 3px 18px #0005}
+nav{top:12px;left:12px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px)}
+button,a.btn{background:#30383c;color:inherit;border:1px solid #81765d;padding:6px 9px;font:inherit;cursor:pointer;text-decoration:none}
+aside{right:12px;bottom:12px;width:min(320px,calc(100% - 24px));max-height:46%;overflow:auto;line-height:1.45}
+h2{margin:0 0 2px;font-size:20px;color:#f4d79d}small{color:#bbbaae}
+ul{list-style:none;padding:0;margin:6px 0 0}li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #ffffff10;cursor:pointer}
+li span:last-child{color:#bbbaae;white-space:nowrap}
+#seed{user-select:all}
+</style>
+<body>
+<canvas id="loc" aria-label="План локации"></canvas>
+<nav>
+<a class="btn" href="/map">🗺 Мир</a>
+<button id="minus" aria-label="Уменьшить">−</button><button id="plus" aria-label="Увеличить">+</button>
+<button id="fit">Весь план</button>
+<small id="seed"></small>
+</nav>
+<aside id="side"><h2>План локации</h2><small>Загрузка…</small></aside>
+<script>
+(()=>{
+'use strict';
+// План города / деревни / подземелья. Данные — /map/loc/data (генерирует сервер по сиду мира, хранит в locations/).
+const canvas=document.getElementById('loc'),ctx=canvas.getContext('2d'),side=document.getElementById('side');
+let loc=null,scale=1,x0=0,y0=0,drag=null,selected=null,W=0,H=0;
+const COLORS={'дом':'#8d8478','таверна':'#c98a3a','кузня':'#9a5a3a','храм':'#c9c2a0','святилище':'#c9c2a0','ратуша':'#b0864f',
+ 'рынок':'#c2a14a','казармы':'#7a6a5a','алхимик':'#6f9a6a','лавка':'#a88a5a','конюшня':'#8a6a4a','гильдия':'#9a7aa0',
+ 'библиотека':'#7a8ab0','мельница':'#a89a70','склад':'#7d7466','комната':'#6d6658'};
+const params=new URLSearchParams(location.search);
+function screen(x,y){return [x0+x*scale,y0+y*scale]}
+function fit(){if(!loc)return;const s=Math.min(W,H)*.86/loc.size;scale=s;x0=(W-loc.size*s)/2;y0=(H-loc.size*s)/2;draw()}
+function resize(){const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;canvas.width=W*r;canvas.height=H*r;ctx.setTransform(r,0,0,r,0,0);fit()}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  if(!loc)return;
+  const dungeon=loc.style==='dungeon';
+  const [gx,gy]=screen(0,0);
+  ctx.fillStyle=dungeon?'#15161a':'#2f3a28';ctx.fillRect(gx,gy,loc.size*scale,loc.size*scale);
+  // сетка 10 м
+  ctx.strokeStyle='#ffffff0d';ctx.lineWidth=1;
+  for(let m=0;m<=loc.size;m+=10){const [a,b]=screen(m,0),[c,d]=screen(m,loc.size);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();
+    const [e,f]=screen(0,m),[g,h]=screen(loc.size,m);ctx.beginPath();ctx.moveTo(e,f);ctx.lineTo(g,h);ctx.stroke()}
+  if(loc.walled){const [a,b]=screen(4,4);ctx.strokeStyle='#7a6248';ctx.lineWidth=Math.max(2,3*scale);ctx.strokeRect(a,b,(loc.size-8)*scale,(loc.size-8)*scale)}
+  ctx.strokeStyle=dungeon?'#4a4438':'#8f7d5f';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=Math.max(3,(dungeon?4:7)*scale);
+  for(const s of loc.streets||[]){ctx.beginPath();s.forEach(([x,y],i)=>{const [a,b]=screen(x,y);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.stroke()}
+  if(loc.square){const [a,b]=screen(loc.square.x,loc.square.y);ctx.fillStyle='#9c8a67';ctx.beginPath();ctx.arc(a,b,loc.square.r*scale,0,7);ctx.fill()}
+  for(const b of loc.buildings||[]){
+    const [a,c]=screen(b.x,b.y);ctx.fillStyle=COLORS[b.type]||'#8d8478';ctx.fillRect(a,c,b.w*scale,b.h*scale);
+    ctx.strokeStyle=b===selected?'#ffe699':'#00000088';ctx.lineWidth=b===selected?3:1;ctx.strokeRect(a,c,b.w*scale,b.h*scale);
+  }
+  ctx.font='12px Georgia';ctx.textAlign='center';
+  for(const b of loc.buildings||[]){
+    if(b.type==='дом'&&b!==selected&&scale<3)continue;
+    const [a,c]=screen(b.x+b.w/2,b.y-2);ctx.lineWidth=3;ctx.strokeStyle='#000a';ctx.strokeText(b.name,a,c);ctx.fillStyle='#f3e4c6';ctx.fillText(b.name,a,c);
+  }
+  for(const g of loc.gates||[]){const [a,c]=screen(g.x,g.y);ctx.fillStyle='#d8c08a';ctx.fillRect(a-4,c-4,8,8)}
+  if(loc.party){const [a,c]=screen(loc.party.x,loc.party.y);ctx.fillStyle='#ffd34d';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a,c,8,0,7);ctx.fill();ctx.stroke();
+    ctx.lineWidth=3;ctx.strokeStyle='#000a';ctx.strokeText('Отряд',a,c-12);ctx.fillStyle='#ffe699';ctx.fillText('Отряд',a,c-12)}
+  // масштаб
+  const bar=50*scale;ctx.fillStyle='#f3e4c6';ctx.fillRect(16,H-22,bar,3);ctx.textAlign='left';ctx.fillText('50 м',16,H-28);
+}
+function dist(b){if(!loc.party)return null;return Math.round(Math.hypot(b.x+b.w/2-loc.party.x,b.y+b.h/2-loc.party.y))}
+function panel(){
+  const h=document.createElement('h2');h.textContent=loc.name;
+  const meta=document.createElement('small');
+  const kinds={capital:'столица',city:'город'};
+  meta.textContent=[kinds[loc.kind]||loc.kind,loc.size+'×'+loc.size+' м',loc.party?'отряд здесь':(loc.here?'отряд сейчас: '+loc.here:'')].filter(Boolean).join(' · ');
+  const ul=document.createElement('ul');
+  const items=(loc.buildings||[]).filter(b=>b.type!=='дом').map(b=>[b,dist(b)]).sort((a,b)=>(a[1]??0)-(b[1]??0));
+  for(const [b,d] of items){const li=document.createElement('li');const n=document.createElement('span');n.textContent=b.name;
+    const m=document.createElement('span');m.textContent=d==null?'':d+' м';li.append(n,m);li.onclick=()=>{selected=b;draw()};ul.append(li)}
+  side.replaceChildren(h,meta,ul);
+  document.getElementById('seed').textContent=loc.seed?'сид: '+loc.seed:'';
+}
+function zoom(f,cx=W/2,cy=H/2){const ns=Math.max(.3,Math.min(20,scale*f));x0=cx-(cx-x0)*ns/scale;y0=cy-(cy-y0)*ns/scale;scale=ns;draw()}
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001),e.offsetX,e.offsetY)},{passive:false});
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,x0,y0,moved:false};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>3)drag.moved=true;if(drag.moved){x0=drag.x0+dx;y0=drag.y0+dy;draw()}});
+canvas.addEventListener('pointerup',e=>{const click=drag&&!drag.moved;drag=null;if(!click||!loc)return;
+  const x=(e.offsetX-x0)/scale,y=(e.offsetY-y0)/scale;
+  selected=(loc.buildings||[]).find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)||null;draw()});
+document.getElementById('minus').onclick=()=>zoom(.8);
+document.getElementById('plus').onclick=()=>zoom(1.25);
+document.getElementById('fit').onclick=fit;
+async function load(){
+  try{
+    const q=params.get('id')?'?id='+encodeURIComponent(params.get('id')):'';
+    const res=await fetch('/map/loc/data'+q,{headers:{'X-DnD-Token':localStorage.getItem('dnd_token')||''},cache:'no-store'});
+    const data=await res.json();
+    if(!res.ok){side.replaceChildren(Object.assign(document.createElement('h2'),{textContent:'План локации'}),Object.assign(document.createElement('small'),{textContent:data.error||'Недоступно'}));return}
+    const first=!loc;loc=data;panel();first?fit():draw();
+  }catch(e){side.textContent='План пока недоступен.'}
+}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='dnd-world-update')load()});
+addEventListener('resize',resize);
+resize();load();
+})();
+</script>

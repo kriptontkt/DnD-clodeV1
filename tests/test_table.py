@@ -222,6 +222,35 @@ class Table(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(backup.read_bytes(), before)
         self.assertEqual(json.loads((path.parent / "campaign.json").read_text(encoding="utf-8"))["seed"], 43)
 
+    async def test_location_plans_turn_lines_and_loc_marker(self):
+        await self.ok(self.host, "worldgen", seed=42, size="small")
+        world = json.loads((Path(game.cdir()) / "world.json").read_text(encoding="utf-8"))
+        self.assertTrue(any((Path(game.cdir()) / "locations").glob("*.json")))
+        capital = world["countries"][1]["capital"]
+        await self.ok(self.host, "engine", cmd=f'travel "{capital["name"]}"')
+        await self.a.wait(lambda e, d: e == "party" and d.get("map", {}).get("x") == capital["x"])
+        async with self.session.get(self.base + "/map/loc/data", headers={"X-DnD-Token": self.a.token}) as r:
+            self.assertEqual(r.status, 200)
+            loc = await r.json()
+        self.assertEqual(loc["name"], capital["name"])
+        self.assertNotIn("seed", loc)
+        self.assertEqual(loc["party"], loc["spawn"])
+        with game.lock:
+            lines = "\n".join(game.location_lines())
+            self.assertIn("## План места", lines)
+            self.assertIn("Таверна", lines)
+            game._apply_loc_marker("таверна")
+        async with self.session.get(self.base + "/map/loc/data", headers={"X-DnD-Token": self.host.token}) as r:
+            moved = await r.json()
+        self.assertTrue(moved["party"]["at"].startswith("Таверна"))
+        self.assertIn("seed", moved)
+        status = None
+        far = next(p for p in world["pois"] if p["country"] not in (0, 1))
+        async with self.session.get(self.base + "/map/loc/data?id=" + far["world_id"],
+                                    headers={"X-DnD-Token": self.a.token}) as r:
+            status = r.status
+        self.assertEqual(status, 403)
+
     async def test_new_world_prompt_and_cli_summary(self):
         original = Path(game.cdir())
         await self.ok(self.host, "campaign", name="SyntheticTable", create=True)

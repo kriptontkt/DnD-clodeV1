@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlparse
 
-from . import autogm, journal, paths, recall, sidekick, skins, worldmap
+from . import autogm, journal, locgen, paths, recall, sidekick, skins, worldmap
 from .engine import board as eboard
 from .hub import Hub
 from .store import Store
@@ -619,6 +619,7 @@ GUIDE_LINES = [
     "3. Записать reply.md: заголовок, текст, в конце блок <!--engine … --> (урон, перемещения, предметы).",
     "   В заголовок добавь метки time=~ЧЧ:ММ (или утро/день/вечер/ночь), scene=… и place=\"…\" при изменении сцены.",
     "   Метку combat=start|on|end ставь всегда по состоянию боя: это дешевле отдельных команд.",
+    "   Внутри города/подземелья отряд перешёл к другому зданию — метка loc=\"Кузня …\" (см. turn.md «План места»).",
     "4. Сейв/конспект/скрытое — только когда в ходе случилось важное (новый факт, смерть, веха), не каждый ход.",
     "   party.json движок обновляет сам: HP (hp), мана (res), инвентарь (item/give/take), часы угроз (clock).",
     "   Руками — только заголовок и редкие поля. Те же команды — в блок <!--engine … --> ответа:",
@@ -880,6 +881,7 @@ def write_turn_file():
     last_gm = next((m["id"] for m in reversed(state["messages"]) if m["kind"] == "gm"), None)
     lines += sidekick.chron_lines(store, config["campaign"], last_gm)
     lines += world_lines()
+    lines += location_lines()
     lines += world_ahead_lines()
     if waiting:
         lines += recall_hints(hist)
@@ -1147,6 +1149,8 @@ def _after_publish(block, was_turn=False, attrs=None):
                 notify_host(f"Не сработало команд мастера: {len(eng.errors)} — мастер увидит и поправит в следующем ответе. "
                             "Остальное применено.")
         _scene_marker_engine(attrs, before_block=False)
+        if attrs.get("loc"):
+            _apply_loc_marker(attrs["loc"])
         _update_scene_marker_history(attrs, was_turn)
         if was_turn:                             # новый ход героев: метры считаются от того, где фишка стоит сейчас
             eng = engine()
@@ -1366,7 +1370,8 @@ def public_state(token):
         "chronicle": os.path.isfile(os.path.join(world_root(), "chronicle.json")),
         **({"generated_world": True} if generated_world() else {}),
         "players": [{"id": p["id"], "name": p["name"], "char": p.get("char", ""),
-                     "host": p.get("host", False), "ready": t in state["ready"]}
+                     "host": p.get("host", False), "ready": t in state["ready"],
+                     **({"look": p["look"]} if p.get("look") else {})}
                     for t, p in players.items() if t in on],
         "you": me["id"] if me else None,
         "is_host": bool(me and me.get("host")),
@@ -1514,7 +1519,9 @@ def rollback_last():
     save()
     write_turn_file()
     send_all("reset", {})
-    hub.mark("init")
+    hub.mark("init")            # кто был не в сети — получит полный снимок при переподключении
+    for t in hub.tokens():      # подключённым — сразу, иначе после «reset» у них пустой чат
+        hub.push("init", init_payload(t), token=t)
     check_journal_changes()
     check_world_changes()
     broadcast_state()
@@ -1846,7 +1853,9 @@ def _local_ips():
         ips.append(main_ip)
     try:
         cmd = ["ipconfig"] if os.name == "nt" else ["ifconfig"]
-        out = subprocess.run(cmd, capture_output=True, timeout=5).stdout.decode("utf-8", "ignore")
+        # в собранном .exe без консоли иначе раз в минуту мелькает чёрное окно ipconfig
+        hide = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+        out = subprocess.run(cmd, capture_output=True, timeout=5, **hide).stdout.decode("utf-8", "ignore")
         for ip in re.findall(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.])", out):
             first, last = ip.split(".")[0], ip.split(".")[-1]
             if first not in ("127", "255", "0", "169") and last not in ("255", "0") and ip not in ips:
@@ -1953,13 +1962,27 @@ def public_text(text, context=None):
     if not re.search(r"КД|HP|ХП|хиты|🎲", text, re.I):
         return text
     heroes, enemies, records, canonical, name_re = context or _public_context()
-    out = []
+    hero_re = _names_regex(heroes)[0]
+    out, target_is_enemy = [], False
     for line in text.split("\n"):
         found = list(name_re.finditer(line)) if name_re else []
         prefix_len = re.match(r"^[ \t>*-]*(?:Ход \d+ · )?", line).end()
         stripped = line[prefix_len:]
+        # «🎲 Кто → Цель, …»: цель справа от стрелки — враг, если это не герой (даже если её нет на поле).
+        # Строка урона без имени («🎲 Урон: … HP 180 → 132») относится к последней такой цели.
+        # до стрелки — только имя атакующего (без «:»), иначе это строка урона «… HP 180 → 132»
+        roll = re.match(r"\s*🎲[^→:\n]*→\s*([^,·:\n]+)", stripped)
+        if roll:
+            who = roll.group(1).strip()
+            target_is_enemy = bool(who) and not (hero_re and hero_re.match(who))
+        elif "🎲" not in stripped:
+            target_is_enemy = False
         if stripped in records:
             line = line[:prefix_len] + records[stripped]
+        elif "🎲" in stripped and target_is_enemy and (roll or not found):
+            head, arrow, tail = line.partition("→") if roll else ("", "", line)
+            line = head + arrow + ENEMY_NUMBERS_RE.sub("", tail)
+            line = re.sub(r"·\s*·", "·", line).rstrip(" ·")
         elif found:
             # A hero's segment on a mixed line remains untouched.
             prefix = line[:found[0].start()]
@@ -2064,6 +2087,89 @@ def journal_lines():
             "Игроки видят в нём старые задания и улики. Сверь с последними событиями и поправь в этом ответе",
             "  командами quest / clue / when (задания взяты / выполнены / провалены / отложены, улики, «когда мы»).",
             "  Журнал ведётся только в journal.json (команды движка quest/clue или правка файла), экран обновится сам.", ""]
+
+
+def _current_location():
+    """(party, место мира, план места) для отряда или (party, None, None) — вне поселений."""
+    party = load_party() or {}
+    world = generated_world()
+    if not world:
+        return party, None, None
+    position = worldmap.generated_party(world, party.get("map"))
+    place = locgen.nearest(world, position.get("x", -99), position.get("y", -99))
+    if not place:
+        return party, None, None
+    return party, place, locgen.get(cdir(), world, place, write_text)
+
+
+def _loc_spot(loc, party):
+    """Где отряд внутри плана: метка loc= мастера или вход."""
+    spot = (party.get("map") or {}).get("loc")
+    if isinstance(spot, dict) and spot.get("place") == loc["world_id"]:
+        return spot
+    return dict(loc["spawn"], at="вход")
+
+
+def location_lines():
+    """turn.md: план места, где стоит отряд (город/деревня/подземелье) — заведения и расстояния."""
+    try:
+        party, place, loc = _current_location()
+    except Exception as e:      # план — подсказка, ход без него не ломаем
+        print("План места:", e)
+        return []
+    if loc is None:
+        return [] if not generated_world() else ["## План места", "", "Отряд вне поселений (дорога или дикие земли).", ""]
+    spot = _loc_spot(loc, party)
+    kinds = {"capital": "столица", "city": "город"}
+    def far(b):
+        return round(((b["x"] + b["w"] / 2 - spot["x"]) ** 2 + (b["y"] + b["h"] / 2 - spot["y"]) ** 2) ** .5)
+    named = sorted((b for b in loc["buildings"] if b["type"] != "дом"), key=far)
+    houses = sum(1 for b in loc["buildings"] if b["type"] == "дом")
+    lines = ["## План места (игроки видят его на карте «🏘 Где мы»)", "",
+             f"{loc['name']} — {kinds.get(loc['kind'], loc['kind'])}, {loc['size']}×{loc['size']} м"
+             + (", стена с воротами" if loc.get("walled") else "")
+             + f". Отряд сейчас: {spot.get('at') or 'вход'}.",
+             "Рядом (от отряда): " + "; ".join(f"{b['name']} {far(b)} м" for b in named[:18])
+             + (f". Жилых домов: {houses}." if houses else "."),
+             "Названия заведений — канон этого места: используй их, не выдумывай другие таверны/кузни.",
+             "Отряд перешёл к другому зданию — в заголовок ответа метку loc=\"<название>\" (или «вход», «площадь», «ворота»).", ""]
+    return lines
+
+
+def _apply_loc_marker(value):
+    """Метка loc= из заголовка ответа: переставить фишку отряда на плане места."""
+    try:
+        party, place, loc = _current_location()
+        if loc is None:
+            return
+        want = str(value).strip().lower().strip("«»\"")
+        if not want:
+            return
+        spot = None
+        if want in ("вход", "entrance"):
+            spot = dict(loc["spawn"], at="вход")
+        elif want.startswith("площад") and loc.get("square"):
+            spot = {"x": loc["square"]["x"], "y": loc["square"]["y"], "at": loc["square"]["name"]}
+        else:
+            targets = [(b["name"], b["x"] + b["w"] / 2, b["y"] + b["h"] / 2) for b in loc["buildings"]]
+            targets += [(g["name"], g["x"], g["y"]) for g in loc.get("gates", [])]
+            for name, x, y in targets:
+                low = name.lower()
+                if low == want or want in low or low in want:
+                    spot = {"x": round(x, 1), "y": round(y, 1), "at": name}
+                    break
+            if spot is None and want.startswith("ворот") and loc.get("gates"):
+                g = loc["gates"][0]
+                spot = {"x": g["x"], "y": g["y"], "at": g["name"]}
+        if spot is None:
+            notify_host("Метка loc= мастера не нашла место на плане — фишка не сдвинута.")
+            return
+        spot["place"] = loc["world_id"]
+        party.setdefault("map", {})["loc"] = spot
+        write_json(os.path.join(world_root(), "party.json"), party)
+        check_world_changes()
+    except Exception as e:
+        print("Метка loc=:", e)
 
 
 def place_lines():

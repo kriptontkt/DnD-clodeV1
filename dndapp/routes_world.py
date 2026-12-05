@@ -5,7 +5,7 @@ from pathlib import Path
 import secrets
 import shutil
 
-from . import game, worldgen
+from . import game, locgen, worldgen
 
 
 def summary(world):
@@ -74,6 +74,11 @@ def generate_world(d, token, me):
         game.write_text(str(target), json.dumps(world, ensure_ascii=False, separators=(",", ":")) + "\n")
     except OSError:
         raise game.ApiError("Не удалось сохранить карту мира", 500)
+    # Планы всех городов, деревень и подземелий — сразу, чтобы они были готовы к первому входу.
+    old_locations = root / "locations"
+    if old_locations.is_dir() and not old_locations.is_symlink():
+        shutil.rmtree(old_locations, ignore_errors=True)
+    locgen.generate_all(str(root), world, game.write_text)
     game.check_world_changes()
     return {"ok": True, "seed": seed, "size": size, "summary": summary(world)}
 

@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_hero"]
+radius = 0.28
+height = 1.25
+radial_segments = 16
+rings = 8
+
+[sub_resource type="StandardMaterial3D" id="Material_hero"]
+albedo_color = Color(0.33, 0.43, 0.48, 1)
+roughness = 0.85
+
+[node name="HeroFigure" type="Node3D"]
+
+[node name="Capsule" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.72, 0)
+mesh = SubResource("CapsuleMesh_hero")
+material_override = SubResource("Material_hero")
+
+[node name="Name" type="Label3D" parent="."]
+position = Vector3(0, 1.55, 0)
+pixel_size = 0.004
+font_size = 36
+outline_size = 8
+text = "Герой"
+horizontal_alignment = 1

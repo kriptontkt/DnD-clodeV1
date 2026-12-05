@@ -35,8 +35,55 @@ def join(d, token, me):
     return {"token": token}
 
 
+LOOKS = ("Knight", "Mage", "Rogue_Hooded", "Barbarian", "Rogue")
+
+
+def look(d, token, me):
+    """Облик героя за 3D-столом (модель KayKit). Видят все игроки."""
+    value = str(d.get("look") or "")
+    if value not in LOOKS:
+        raise game.ApiError("Неизвестный облик", 400)
+    me["look"] = value
+    game.save()
+    game.broadcast_state()
+    return {"ok": True}
+
+
+def pose(d, token, me):
+    """Куда смотрит игрок за 3D-столом (повороты головы). Не сохраняется — только рассылается."""
+    try:
+        yaw = max(-120.0, min(120.0, float(d.get("yaw") or 0)))
+        pitch = max(-60.0, min(60.0, float(d.get("pitch") or 0)))
+    except (TypeError, ValueError):
+        raise game.ApiError("Некорректная поза", 400)
+    game.send_all("pose", {"id": me["id"], "yaw": round(yaw, 1), "pitch": round(pitch, 1)})
+    return {"ok": True}
+
+
+FX_KINDS = ("ping", "wave", "cheer", "shrug", "knock")
+
+
+def fx(d, token, me):
+    """Пинг по столу и жесты за 3D-столом. Не сохраняется — только рассылается всем."""
+    kind = str(d.get("kind") or "")
+    if kind not in FX_KINDS:
+        raise game.ApiError("Неизвестный жест", 400)
+    out = {"id": me["id"], "kind": kind}
+    if kind == "ping":
+        try:
+            out["x"] = round(max(-5.0, min(5.0, float(d.get("x") or 0))), 2)
+            out["z"] = round(max(-5.0, min(5.0, float(d.get("z") or 0))), 2)
+        except (TypeError, ValueError):
+            raise game.ApiError("Некорректная точка", 400)
+    game.send_all("fx", out)
+    return {"ok": True}
+
+
 ROUTES = {
     "join": join,
+    "fx": fx,
+    "look": look,
+    "pose": pose,
 }
 
 

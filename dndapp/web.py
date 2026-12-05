@@ -26,7 +26,7 @@ from .hub import Sub
 CLOSE_UNKNOWN = 4001   # нет такой сессии — показать вход
 CLOSE_BYE = 4002       # игрока удалил хост
 
-ACCESS_LOG_SKIP = re.compile(r"^/(ws|api/typing)")
+ACCESS_LOG_SKIP = re.compile(r"^/(ws|api/typing|api/pose|api/fx)")
 
 
 def _no_store(resp):
@@ -159,6 +159,58 @@ def _generated_response(token=""):
 async def map_data(request):
     token = request.headers.get("X-DnD-Token", "")
     return await asyncio.get_running_loop().run_in_executor(None, _generated_response, token)
+
+
+def _location_response(token="", world_id=""):
+    """План локации: где сейчас отряд (по умолчанию) или выбранное место мира."""
+    from . import locgen
+    with game.lock:
+        data = game.generated_world()
+        if not data:
+            return _no_store(web.json_response({"error": "not found"}, status=404))
+        host = bool(game.players.get(token, {}).get("host"))
+        if not host and token not in game.players:
+            return _no_store(web.json_response({"error": "Нужно войти в игру"}, status=401))
+        party = (game.load_party() or {}).get("map") or {}
+        position = game.worldmap.generated_party(data, party)
+        here = locgen.nearest(data, position.get("x", -99), position.get("y", -99))
+        if world_id:
+            place = next((p for p in locgen.places(data) if p.get("world_id") == world_id), None)
+        else:
+            place = here
+        if place is None:
+            return _no_store(web.json_response({"error": "Отряд сейчас не в поселении и не у места на карте"}, status=404))
+        if not host:
+            shown = game.worldmap.project_generated(data, party, False)
+            visible = {p.get("world_id") for c in shown["countries"] for p in [c["capital"], *c["cities"]]}
+            visible.update(p.get("world_id") for p in shown["pois"])
+            if place.get("world_id") not in visible:
+                return _no_store(web.json_response({"error": "Это место ещё не открыто"}, status=403))
+        if not os.path.isdir(os.path.join(game.cdir(), "locations")):
+            locgen.generate_all(game.cdir(), data, game.write_text)   # старый мир: досоздаём все планы разом
+        loc = locgen.get(game.cdir(), data, place, game.write_text)
+        out = dict(loc)
+        if not host:
+            out.pop("seed", None)
+        party_here = bool(here and here.get("world_id") == loc["world_id"])
+        spot = party.get("loc")
+        if not (isinstance(spot, dict) and spot.get("place") == loc["world_id"]):
+            spot = loc["spawn"]
+        out["party"] = spot if party_here else None
+        out["here"] = here.get("name") if here else None
+        if host:
+            out["world_seed"] = data.get("seed")
+        return _no_store(web.json_response(out))
+
+
+async def location_data(request):
+    token = request.headers.get("X-DnD-Token", "")
+    world_id = request.query.get("id", "")
+    return await asyncio.get_running_loop().run_in_executor(None, _location_response, token, world_id)
+
+
+async def location_view(request):
+    return _file(os.path.join(game.WEB, "locmap.html"), "text/html; charset=utf-8")
 
 
 async def map_view(request):
@@ -355,6 +407,8 @@ def make_app():
     app.router.add_get("/journal/data", journal_data)
     app.router.add_get("/map", map_view)
     app.router.add_get("/map/data", map_data)
+    app.router.add_get("/map/loc", location_view)
+    app.router.add_get("/map/loc/data", location_data)
     app.router.add_get("/favicon.ico", favicon)
     app.router.add_get("/world/{rel:.+}", world)
     app.router.add_get("/static/{rel:.+}", static)
