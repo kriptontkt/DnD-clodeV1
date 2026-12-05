@@ -796,7 +796,7 @@ function renderParty(p){
   prevCombat=cmb;partyLive=true;weather((p&&p.weather)||'none');applyScene(p);partyExtras(p);
   const ms=(p&&Array.isArray(p.members))?p.members:[];
   el.style.display=ms.length||(p&&p.title)?'flex':'none';
-  lastParty=p;el.classList.toggle('mini',partyMini);$('col').classList.toggle('side',!partyMini&&!!(ms.length||(p&&p.title)));
+  lastParty=p;try{renderQuick(p)}catch(e){}el.classList.toggle('mini',partyMini);$('col').classList.toggle('side',!partyMini&&!!(ms.length||(p&&p.title)));
   if(ms.length||(p&&p.title)){const t=document.createElement('div');t.className='ptitle';const sp=document.createElement('span');sp.textContent=(p&&p.title)||'';t.appendChild(sp);
     const bt=document.createElement('button');bt.textContent=partyMini?'▼ Отряд':(innerWidth>=1200?'▶ Скрыть':'▲ Свернуть');bt.title=partyMini?'Показать панель отряда':'Свернуть панель отряда';
     if(p&&p.recap&&p.recap.text){const rb=document.createElement('button');rb.textContent='📜 Ранее';rb.title='Ранее в сериях';rb.onclick=()=>showRecap(p);t.appendChild(rb)}
@@ -866,7 +866,7 @@ function clocksEl(cl){const w=document.createElement('div');w.className='clocks'
   return w}
 function render(s){
   if(S&&S.phase==='collect'&&s.phase==='gm'&&PREF.hold)hold=true;   // ход ушёл мастеру — итоги придержать
-  S=s;if(s.now)skew=s.now-Date.now()/1000;if(s.reveal)applyReveal(s.reveal);renderTabs(s.pages||[],s.texts||[]);applyMusic();
+  S=s;if(typeof renderQuick==='function'&&lastParty)try{renderQuick(lastParty)}catch(e){};if(s.now)skew=s.now-Date.now()/1000;if(s.reveal)applyReveal(s.reveal);renderTabs(s.pages||[],s.texts||[]);applyMusic();
   const collect=s.phase==='collect';
   {const ph=$('phase');ph.className=collect?'':'gm';ph.innerHTML='<span class="st"></span><b class="cn"></b><span>ход '+s.round+'</span><span class="lbl">'+(collect?'пишите действия':s.autogm_running?'🤖 мастер думает…':'мастер отвечает…')+'</span>';ph.querySelector('.cn').textContent=s.campaign;ph.title=s.campaign}
   $('players').innerHTML='';
@@ -1030,11 +1030,33 @@ $('action').addEventListener('input',()=>{if(!$('action').value.trim())return;co
 function showTyping(x){if(S&&x.from===S.you)return;clearTimeout(typers[x.from]&&typers[x.from].t);
   typers[x.from]={name:x.name,t:setTimeout(()=>{delete typers[x.from];drawTyping()},4500)};drawTyping()}
 function drawTyping(){const n=Object.values(typers).map(x=>x.name);$('typing').textContent=n.length?'✍️ '+n.join(', ')+(n.length>1?' печатают…':' печатает…'):''}
-// ---- быстрые действия
-const QUICK=[['⚔️','"Атакую ','"'],['🛡️','"Защищаюсь ','"'],['✨','"Использую силу: ','"'],['👁️','"Осматриваюсь','"'],['🔍','"Изучаю ','"'],['🏃','"Иду к ','"'],['🎒','"Достаю ','"'],['🤝','"Помогаю ','"'],['🤫','"Тихо, незаметно ','"'],['🍖','"Отдыхаем и едим','"'],['💤','"Сплю до утра','"']];
-QUICK.forEach(([i,a,b])=>{const bt=document.createElement('button');bt.textContent=i+' '+(a+b).replace(/[:«»"]/g,'').trim();bt.title='Вставит действие в кавычках — так мастер поймёт, что это действие, а не реплика';
-  bt.onclick=()=>{const t=$('action'),s0=t.selectionStart,v=t.value;const pre=v&&!/\s$/.test(v.slice(0,s0))?' ':'';
-    t.value=v.slice(0,s0)+pre+a+b+v.slice(t.selectionEnd);const c=s0+pre.length+a.length;t.focus();t.setSelectionRange(c,c);grow()};$('quick').appendChild(bt)});
+// ---- быстрые действия: расходники из инвентаря своего героя (ткнул «Зелье лечения» → «пью Зелье лечения»)
+const USE_RULES=[[/зель|эликсир|отвар|настой|микстур|флакон|фляг|вино|эль\b|пиво/i,'пью'],[/свит/i,'читаю'],
+  [/паёк|паек|хлеб|еда|мяс|сыр|яблок|ягод|сухар|рацион/i,'ем'],[/бинт|повяз|аптеч|мазь|бальзам/i,'перевязываюсь:'],
+  [/факел|свеч|фонар/i,'зажигаю'],[/яд\b|яд |масло|порош|бомб|граната|склян|дымов/i,'применяю'],[/трав|корень|лист/i,'использую']];
+const CONSUMABLE=/зель|эликсир|отвар|настой|микстур|флакон|свит|паёк|паек|рацион|еда|хлеб|бинт|повяз|аптеч|мазь|бальзам|факел|свеч|яд\b|масло|порош|бомб|граната|склян|дымов|трав|сухар/i;
+function itemName(it){return typeof it==='string'?it:String((it&&it.name)||'')}
+function myMember(p){
+  if(!S||!p||!Array.isArray(p.members))return null;
+  const me=S.players.find(x=>x.id===S.you);if(!me)return null;
+  const want=String(me.char||me.name||'').toLowerCase().trim();if(!want)return null;
+  const first=want.split(/\s+/)[0];
+  return p.members.find(m=>{const n=String(m.name||'').toLowerCase();return n===want||n.startsWith(first)||want.startsWith(n.split(/\s+/)[0])})||null;
+}
+function renderQuick(p){
+  const box=$('quick');box.innerHTML='';
+  const m=myMember(p);
+  const items=(m&&Array.isArray(m.items)?m.items:[]).filter(it=>CONSUMABLE.test(itemName(it)));
+  if(!items.length){const s=document.createElement('button');s.disabled=true;s.textContent='🎒 расходников нет';
+    s.title='Здесь появляются зелья, свитки, еда и прочее из твоего инвентаря';box.appendChild(s);return}
+  items.forEach(it=>{const name=itemName(it).trim();const qty=(it&&it.qty>1)?' ×'+it.qty:'';
+    const verb=(USE_RULES.find(([re])=>re.test(name))||[0,'использую'])[1];
+    const bt=document.createElement('button');bt.textContent='🧪 '+name+qty;bt.title=(it&&it.note)?String(it.note):'Вставить в действие';
+    bt.onclick=()=>{const t=$('action'),s0=t.selectionStart,v=t.value;const pre=v&&!/\s$/.test(v.slice(0,s0))?' ':'';
+      const ins='"'+verb+' '+name+'"';t.value=v.slice(0,s0)+pre+ins+v.slice(t.selectionEnd);
+      const c=s0+pre.length+ins.length;t.focus();t.setSelectionRange(c,c);grow()};
+    box.appendChild(bt)});
+}
 $('quick').classList.toggle('off',!PREF.quick);
 // колесо мыши крутит строку вбок; можно тянуть мышкой
 ['quick','players','tabs'].forEach(id=>{const q=$(id);
