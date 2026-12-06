@@ -655,3 +655,21 @@ class Table(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_npc_agenda_hidden_card_goes_to_turn(tmp_path, monkeypatch):
+    from dndapp import game
+    from dndapp.engine import board as eb
+    monkeypatch.setattr(game, "world_root", lambda: str(tmp_path))
+    party = {"members": [], "npc": [{"n": "Мирра", "re": "Мирр[а-яё]*", "c": "#fff"}]}
+    e = eb.Engine(eb.new_board(), party)
+    e.run('agenda Мирра want="подпись" offer="сундук" threat="долг Элиаса" truth="отчёт" said="ничего больше не надо"')
+    game.apply_agenda(party.pop("_agenda_ops"))
+    assert "_agenda_ops" not in party
+    monkeypatch.setitem(game.state, "pending_turn", "Мирра, ты бредишь")
+    monkeypatch.setattr(game, "load_party", lambda: party)
+    lines = "\n".join(game.agenda_lines([]))
+    assert "хочет: подпись" in lines and "ничего больше не надо" in lines
+    party["npc"].append({"n": "Хорг"})
+    game.state["pending_turn"] = "Хорг, держи"
+    assert "без карточки" in "\n".join(game.agenda_lines([]))

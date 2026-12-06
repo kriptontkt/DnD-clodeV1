@@ -13,7 +13,7 @@ import re
 
 TEXT_EXT = (".txt", ".md")
 BLOCK_MAX = 1400
-BUDGET = 4500
+BUDGET = 6500
 WORD_RE = re.compile(r"[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё\-]{2,}")
 CAP_RE = re.compile(r"\b[А-ЯЁA-Z][а-яёa-z]{2,}")
 # слова, которые часто пишут с большой буквы, но для поиска бесполезны
@@ -83,11 +83,15 @@ class Index:
                 for s in st:
                     self.df[s] = self.df.get(s, 0) + 1
 
-    def search(self, query_terms, budget=BUDGET, top=6):
+    def search(self, query_terms, budget=BUDGET, top=8, must=()):
         n = max(1, len(self.items))
-        # вес основы = вес в ходе × редкость; основы, что есть в каждом третьем абзаце, — шум
+        # вес основы = вес в ходе × редкость; основы, что есть в каждом третьем абзаце, — шум.
+        # Кроме must — имён NPC сцены: главный NPC встречается везде, но именно его записи нужнее всего.
         idf = {t: wq * math.log(1 + n / (1 + self.df[t])) for t, wq in query_terms.items()
-               if self.df.get(t) and self.df[t] <= max(3, n // 3)}
+               if self.df.get(t) and (self.df[t] <= max(3, n // 3) or t in must)}
+        for t in must:
+            if t in idf:
+                idf[t] = max(idf[t], 3.0)
         if not idf:
             return [], []
         scored = []
@@ -154,7 +158,7 @@ def corpus(root):
     return sorted(files)
 
 
-def hints(root, texts, skip=()):
+def hints(root, texts, skip=(), must=()):
     """Строки раздела turn.md. texts — [(текст, вес)] из текущего хода и последнего ответа.
     skip — имена героев и игроков: они есть почти в каждом абзаце и только мешают."""
     if not root or not os.path.isdir(root):
@@ -167,7 +171,13 @@ def hints(root, texts, skip=()):
     for name in skip:
         for part in WORD_RE.findall(str(name)):
             q.pop(stem(part), None)
-    found, keys = INDEX.search(q)
+    must_stems = set()
+    for name in must:
+        for part in WORD_RE.findall(str(name)):
+            k = stem(part)
+            must_stems.add(k)
+            q[k] = max(q.get(k, 0), 2)
+    found, keys = INDEX.search(q, must=must_stems)
     if not found:
         return []
     lines = ["## Из записей мира — по именам этого хода (авто)", "",

@@ -61,6 +61,54 @@ SCENE_ALIAS = {"ship": "sea", "boat": "sea", "beach": "shore", "coast": "shore",
                "hell": "cursed", "volcano": "mountains"}
 
 
+
+def _clock_key(name):
+    return re.sub(r"[^\w ]+", "", str(name).lower().replace("ё", "е")).split()
+
+
+def _same_clock(a, b):
+    """«Десять услышали» и «Десять услышали о Гордыне» — одни часы (одно имя начинается с другого)."""
+    ka, kb = _clock_key(a), _clock_key(b)
+    if not ka or not kb:
+        return False
+    short, long_ = (ka, kb) if len(ka) <= len(kb) else (kb, ka)
+    enough = len(short) >= 2 or len(short[0]) >= 5   # одно короткое слово («Тени») — не повод склеивать
+    return ka == kb or (long_[:len(short)] == short and enough)
+
+
+def _find_clock(clocks, name):
+    exact = next((c for c in clocks if str(c.get("name", "")).lower() == name.lower()), None)
+    if exact:
+        return exact
+    similar = [c for c in clocks if _same_clock(c.get("name", ""), name)]
+    return similar[0] if len(similar) == 1 else None
+
+
+def merge_clock_dupes(party):
+    """Дубли часов, заведённые мастером под чуть другим именем, сливаем: деления складываются."""
+    clocks = party.get("clocks") or []
+    merged = False
+    i = 0
+    while i < len(clocks):
+        j = i + 1
+        while j < len(clocks):
+            if _same_clock(clocks[i].get("name", ""), clocks[j].get("name", "")):
+                a, b = clocks[i], clocks[j]
+                if len(str(b.get("name", ""))) > len(str(a.get("name", ""))):
+                    a["name"] = b["name"]
+                a["max"] = max(int(a.get("max") or 1), int(b.get("max") or 1))
+                a["cur"] = min(a["max"], int(a.get("cur") or 0) + int(b.get("cur") or 0))
+                if b.get("note") and not a.get("note"):
+                    a["note"] = b["note"]
+                clocks.pop(j)
+                merged = True
+            else:
+                j += 1
+        i += 1
+    return merged
+
+AGENDA_FIELDS = ("want", "offer", "threat", "truth", "mood", "state")
+
 class EngineError(ValueError):
     pass
 
@@ -273,7 +321,7 @@ class Engine:
             if member.get("cond") is not None and not isinstance(member.get("cond"), dict):
                 _bad_party_shape("cond")
                 member["cond"] = {}
-        self.party_changed = False
+        self.party_changed = merge_clock_dupes(self.party)   # дубли часов сливаем сразу
         self.out = []
         self.public_records = []
         self.world = None       # места с карты мира кампании (game.world_map_data) — для travel
@@ -1021,7 +1069,7 @@ class Engine:
         name = pos[0]
         clocks = self.party.setdefault("clocks", [])
         self.party["_clocks_touched"] = True
-        c = next((c for c in clocks if str(c.get("name", "")).lower() == name.lower()), None)
+        c = _find_clock(clocks, name)
         op = pos[1] if len(pos) > 1 else ""
         if op.lower() in ("del", "убрать", "снять"):
             if c:
@@ -1044,7 +1092,7 @@ class Engine:
         c["cur"] = max(0, min(int(c["max"]), int(c["cur"])))
         self.party_changed = True
         full = " — ЧАСЫ ЗАПОЛНЕНЫ, угроза наступает" if c["cur"] >= c["max"] and old < c["max"] else ""
-        self.out.append(f"(часы «{name}»: {old} → {c['cur']}/{c['max']}{full})")
+        self.out.append(f"(часы «{c['name']}»: {old} → {c['cur']}/{c['max']}{full})")
 
     NPC_COLORS = ["#e2702f", "#5fb3d9", "#b48ce0", "#7fc97a", "#e0c15a", "#e07a9a", "#59c2b0", "#c9a27a"]
 
@@ -1149,6 +1197,22 @@ class Engine:
         if not rest:
             raise EngineError('when "День 19 · 21 Листопада · утро"')
         self._jop({"op": "when", "text": " ".join(rest)[:120]}, "(журнал: «когда мы» — при публикации)")
+
+    def c_agenda(self, rest):
+        """agenda Мирра want="…" offer="…" threat="…" truth="…" said="…" — СКРЫТАЯ карточка целей NPC
+        (99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ/npc_agenda.json, игрокам не видна). said= дописывается, остальное заменяется."""
+        pos, kw, _ = self._opts(rest)
+        if not pos:
+            raise EngineError('agenda "Имя" want="чего хочет" offer="что даёт" threat="чем грозит отказ" '
+                              'truth="настоящая цель" said="что сказал/пообещал" [del]')
+        drop = any(a.lower() in ("del", "убрать") for a in pos)
+        name = " ".join(a for a in pos if a.lower() not in ("del", "убрать"))[:80]
+        op = {"n": name, "del": drop, "set": {k: kw[k][:400] for k in AGENDA_FIELDS if k in kw}}
+        if "said" in kw:
+            op["said"] = kw["said"][:300]
+        self.party.setdefault("_agenda_ops", []).append(op)
+        self.party_changed = True
+        self.out.append(f"(цели NPC «{name}» — в скрытые записи)")
 
     def c_travel(self, rest):
         from .. import worldmap

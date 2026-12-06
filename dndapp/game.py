@@ -609,6 +609,16 @@ GUIDE_LINES = [
     "# МАСТЕРУ — постоянная инструкция (читать один раз за сессию)", "",
     autogm.BACKGROUND_GUIDE, "",
     *WORLD_CREATION_GUIDE, "",
+    "## ГЛАВНОЕ (важнее любых форматов ниже)",
+    "- Мир логичен. Каждый NPC действует из своей цели. Важный NPC (торгуется, требует, угрожает, ведёт",
+    "  свою игру) получает СКРЫТУЮ карточку: agenda \"Имя\" want=\"…\" offer=\"…\" threat=\"…\" truth=\"…\".",
+    "  Карточки NPC сцены сервер кладёт в turn.md («Цели NPC в этой сцене») — говори ИЗ них.",
+    "  Сказал или пообещал важное — agenda \"Имя\" said=\"…\". Условия поменялись — обнови карточку.",
+    "- Сделка должна быть нужна ОБЕИМ сторонам: у NPC должен быть реальный рычаг на героя.",
+    "  Рычага нет — NPC это понимает и меняет тактику, а не повторяет одно и то же туманом.",
+    "- Не зависать: «NPC стоит и ждёт» — максимум два хода; отказ дважды — NPC делает свой ход.",
+    "- Журнал живой: изменилась цель отряда — quest; узнали важное — clue. Задания важнее улик.",
+    "- Игрокам — только сцена. Служебные пометки («Понял как…», «без бросков») не писать.", "",
     "Ход, заявки игроков и строка-заголовок ответа — в turn.md (читать каждый ход).",
     "Стиль ответов — СТИЛЬ_МАСТЕРА.md в папке программы (читать один раз до первого хода).", "",
     "## БЫСТРЫЙ ХОД (цель — 3–4 действия мастера на ход)",
@@ -634,6 +644,8 @@ GUIDE_LINES = [
     "       применяется при публикации. Журнал ведётся только в journal.json (команды движка quest/clue или правка файла), экран обновится сам.",
     "     place \"Мельница · Серый Брод\" scene=plain title=\"День 18 · вечер · у мельницы\" — ОТРЯД СМЕНИЛ МЕСТО:",
     "       плашка при входе, заголовок и фон у игроков. Без этой строки у них остаётся старое место!",
+    "     agenda \"Мирра\" want=\"…\" offer=\"…\" threat=\"…\" truth=\"…\" [said=\"…\"] [mood=… state=…] — СКРЫТЫЕ цели",
+    "       важного NPC (99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ/npc_agenda.json); said дописывается, остальное заменяется; del — убрать.",
     "     npc Йенна icon=🦊 d=\"лиса\" — новый важный NPC: имя будет цветным в тексте (Пацци читает вслух — так легче).",
     "     npc Трактирщик card=\"ворчлив, жаден; знает: слухи о волках у мельницы, цены на ночлег\" — карточка",
     "       второстепенного NPC: игроки смогут болтать с ним между ходами (💬, отвечает локальная нейросеть строго",
@@ -886,6 +898,8 @@ def write_turn_file():
     lines += location_lines()
     lines += world_ahead_lines()
     if waiting:
+        lines += audit_lines()
+        lines += agenda_lines(hist)
         lines += recall_hints(hist)
     lines += ["## Текущий ход — на него нужен ответ", "",
               state["pending_turn"] if waiting else "(пока нет)", ""]
@@ -904,7 +918,11 @@ def recall_hints(hist):
         party = load_party() or {}
         skip = [m.get("name", "") for m in party.get("members", []) if isinstance(m, dict)]
         skip += [p.get("name", "") for p in players.values()] + [p.get("char", "") for p in players.values()]
-        return recall.hints(world_root(), [(state.get("pending_turn") or "", 2), (last_gm[-4000:], 1)], skip)
+        text = (state.get("pending_turn") or "") + "\n" + last_gm[-4000:]
+        must = [str(n.get("n")) for n in party.get("npc", []) if isinstance(n, dict) and n.get("n")
+                and _npc_in_text(str(n["n"]), text)]
+        return recall.hints(world_root(), [(state.get("pending_turn") or "", 2), (last_gm[-4000:], 1)], skip,
+                            must=must)
     except Exception as e:    # подсказки не должны ломать turn.md
         print("Подсказки из записей:", e)
         return []
@@ -953,9 +971,12 @@ def load_party():
     try:
         with open(os.path.join(world_root(), "party.json"), "r", encoding="utf-8") as f:
             data = json.load(f)
-        return data if isinstance(data, dict) else None
     except (OSError, ValueError):
         return None
+    if not isinstance(data, dict):
+        return None
+    eboard.merge_clock_dupes(data)   # дубли часов видно слитыми сразу; в файл ляжет со следующей правкой
+    return data
 
 
 REPLY_HDR_RE = re.compile(r"\A\ufeff?\s*<!--\s*dnd-reply\b(.*?)-->[ \t]*(?:\r?\n)?", re.S)
@@ -2363,6 +2384,9 @@ def commit_engine(eng, staged=False):
     ops = eng.party.pop("_journal_ops", None)
     if ops:
         apply_journal(ops)
+    agenda_ops = eng.party.pop("_agenda_ops", None)
+    if agenda_ops:
+        apply_agenda(agenda_ops)
     if eng.party_changed:
         _write_party(_merge_party(load_party() or {}, eng.party))
         send_all("party", public_party())
@@ -2383,6 +2407,102 @@ def apply_journal(ops):
         if "нет; есть" in line:
             add_message("sys", "Мастеру: " + line.strip("()"))
     return out
+
+
+AGENDA_FILE = os.path.join("99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ", "npc_agenda.json")
+
+
+def load_agenda():
+    try:
+        with open(os.path.join(world_root(), AGENDA_FILE), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def apply_agenda(ops):
+    """Скрытые карточки целей NPC: что хочет, что даёт, чем грозит, настоящая цель, что уже сказал."""
+    data = load_agenda()
+    for op in ops:
+        name = op["n"]
+        key = next((k for k in data if k.lower() == name.lower()), name)
+        if op.get("del"):
+            data.pop(key, None)
+            continue
+        card = data.setdefault(key, {})
+        card.update({k: v for k, v in op.get("set", {}).items() if v})
+        if op.get("said"):
+            said = card.setdefault("said", [])
+            said.append(f"ход {state['round']}: {op['said']}")
+            card["said"] = said[-8:]
+        card["round"] = state["round"]
+    path = os.path.join(world_root(), AGENDA_FILE)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
+AGENDA_LABELS = (("want", "хочет"), ("offer", "даёт"), ("threat", "отказ грозит"), ("truth", "правда"),
+                 ("mood", "настрой"), ("state", "где сейчас разговор"))
+
+
+def _npc_in_text(name, text):
+    first = re.escape(name.split()[0][:max(3, len(name.split()[0]) - 1)])
+    return re.search(r"(?<![а-яёa-z])" + first, text, re.I) is not None
+
+
+AUDIT_EVERY = 25
+
+
+def audit_lines():
+    """Раз в 25 ходов — сверка записей: так память не превращается в непрочитанный архив."""
+    last = store.get(config["campaign"], "audit_round") or 0
+    if state["round"] - last < AUDIT_EVERY:
+        return []
+    store.put(config["campaign"], "audit_round", state["round"])
+    return ["## 🧹 Аудит записей (раз в 25 ходов) — сделай в этом ходе, игрокам не пиши об этом", "",
+            "1. Журнал: задания соответствуют тому, что отряд реально делает? Новые цели — quest new,",
+            "   закрытые — done/fail, брошенные — tag=\"Отложено\". Повторяющиеся улики — не плодить новые.",
+            "2. Часы угроз: заполненные — что-то должно было случиться; ненужные — clock \"…\" del.",
+            "3. Карточки целей NPC (agenda): противоречия с тем, что NPC говорил в чате? Поправь карточку,",
+            "   а в игре сделай так, чтобы NPC вёл себя по ней. Ушедшим из сюжета — agenda \"Имя\" del.",
+            "4. Скрытые заметки: слухи и ложь NPC не записаны ли как факт? Пометь «слух»/«ложь».", ""]
+
+
+def agenda_lines(hist):
+    """Карточки целей NPC, которые есть в текущем ходе или прошлом ответе — мастер говорит ИЗ НИХ."""
+    last_gm = next((m["text"] for m in reversed(hist) if m["kind"] == "gm"), "")
+    text = (state.get("pending_turn") or "") + "\n" + last_gm
+    data = load_agenda()
+    lines = []
+    for name, card in data.items():
+        if not _npc_in_text(name, text):
+            continue
+        lines.append(f"### {name}")
+        for key, label in AGENDA_LABELS:
+            if card.get(key):
+                lines.append(f"- {label}: {card[key]}")
+        for said in card.get("said", []):
+            lines.append(f"- уже сказал/обещал ({said})")
+        lines.append("")
+    # важные NPC в сцене (цветные имена) без карточки — напомнить завести
+    party = load_party() or {}
+    missing = [n.get("n") for n in party.get("npc", []) if isinstance(n, dict) and n.get("n")
+               and not any(k.lower() == str(n["n"]).lower() for k in data)
+               and _npc_in_text(str(n["n"]), text)]
+    head = []
+    if lines:
+        head = ["## Цели NPC в этой сцене (скрыто, только мастеру)", "",
+                "Реплики этих NPC строй ИЗ карточки. Условия не меняй без причины в игре; изменились —",
+                "обнови карточку командой agenda. Сказал что-то важное или пообещал — agenda \"Имя\" said=\"…\".", ""]
+    if missing:
+        head += [f"⚠ В заявке игроков важные NPC без карточки целей: {', '.join(missing[:5])}.",
+                 "Если NPC торгуется, требует, угрожает или ведёт свою игру — заведи карточку В ЭТОМ ответе:",
+                 'agenda "Имя" want="…" offer="…" threat="…" truth="…"', ""]
+    return head + lines
 
 
 def broadcast_board(eng=None):
