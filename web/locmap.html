@@ -36,6 +36,19 @@ const COLORS={'дом':'#8d8478','таверна':'#c98a3a','кузня':'#9a5a3
  'рынок':'#c2a14a','казармы':'#7a6a5a','алхимик':'#6f9a6a','лавка':'#a88a5a','конюшня':'#8a6a4a','гильдия':'#9a7aa0',
  'библиотека':'#7a8ab0','мельница':'#a89a70','склад':'#7d7466','комната':'#6d6658'};
 const params=new URLSearchParams(location.search);
+// Тип здания → картинка в /static/buildings/ (дома — три варианта по id, чтобы город не был одинаковым).
+const SPRITES={'таверна':'tavern','кузня':'blacksmith','храм':'church','святилище':'church','ратуша':'castle','рынок':'market',
+ 'казармы':'barracks','алхимик':'towerA','лавка':'homeB','конюшня':'archery','гильдия':'lumbermill','библиотека':'towerB',
+ 'мельница':'windmill','склад':'lumbermill','башня':'towerA','мелочь':'well'};
+const HOUSES=['homeA','homeB','homeC'];
+const imgs={};
+function sprite(b){
+  let key=SPRITES[b.type];
+  if(b.type==='дом')key=HOUSES[(parseInt(String(b.id).replace(/\D/g,''))||0)%3];
+  if(!key)return null;
+  if(!imgs[key]){const im=new Image();im.onload=()=>draw();im.src='/static/buildings/'+key+'.png';imgs[key]=im}
+  return imgs[key].complete&&imgs[key].naturalWidth?imgs[key]:null;
+}
 function screen(x,y){return [x0+x*scale,y0+y*scale]}
 function fit(){if(!loc)return;const s=Math.min(W,H)*.86/loc.size;scale=s;x0=(W-loc.size*s)/2;y0=(H-loc.size*s)/2;draw()}
 function resize(){const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;canvas.width=W*r;canvas.height=H*r;ctx.setTransform(r,0,0,r,0,0);fit()}
@@ -53,14 +66,31 @@ function draw(){
   ctx.strokeStyle=dungeon?'#4a4438':'#8f7d5f';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=Math.max(3,(dungeon?4:7)*scale);
   for(const s of loc.streets||[]){ctx.beginPath();s.forEach(([x,y],i)=>{const [a,b]=screen(x,y);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.stroke()}
   if(loc.square){const [a,b]=screen(loc.square.x,loc.square.y);ctx.fillStyle='#9c8a67';ctx.beginPath();ctx.arc(a,b,loc.square.r*scale,0,7);ctx.fill()}
-  for(const b of loc.buildings||[]){
-    const [a,c]=screen(b.x,b.y);ctx.fillStyle=COLORS[b.type]||'#8d8478';ctx.fillRect(a,c,b.w*scale,b.h*scale);
-    ctx.strokeStyle=b===selected?'#ffe699':'#00000088';ctx.lineWidth=b===selected?3:1;ctx.strokeRect(a,c,b.w*scale,b.h*scale);
+  // Здания — картинки домиков (рендер KayKit Medieval Hexagon, CC0), снизу вверх, чтобы ближние перекрывали дальние.
+  const sorted=[...(loc.buildings||[])].sort((p,q)=>(p.y+p.h)-(q.y+q.h));
+  for(const b of sorted){
+    const [a,c]=screen(b.x,b.y),bw=b.w*scale,bh=b.h*scale;
+    const img=sprite(b);
+    if(img){
+      const s=Math.max(bw,bh)*1.8,cx=a+bw/2,base=c+bh;
+      if(b===selected){ctx.fillStyle='#ffe69955';ctx.beginPath();ctx.ellipse(cx,base-bh*.35,s*.45,s*.22,0,0,7);ctx.fill()}
+      ctx.drawImage(img,cx-s/2,base-s,s,s);
+    }else{
+      ctx.fillStyle=COLORS[b.type]||'#8d8478';ctx.fillRect(a,c,bw,bh);
+      ctx.strokeStyle=b===selected?'#ffe699':'#00000088';ctx.lineWidth=b===selected?3:1;ctx.strokeRect(a,c,bw,bh);
+    }
   }
   ctx.font='12px Georgia';ctx.textAlign='center';
+  const labelBoxes=[];
   for(const b of loc.buildings||[]){
     if(b.type==='дом'&&b!==selected&&scale<3)continue;
-    const [a,c]=screen(b.x+b.w/2,b.y-2);ctx.lineWidth=3;ctx.strokeStyle='#000a';ctx.strokeText(b.name,a,c);ctx.fillStyle='#f3e4c6';ctx.fillText(b.name,a,c);
+    const s=Math.max(b.w,b.h)*scale*1.8;
+    const [a,c0]=screen(b.x+b.w/2,b.y+b.h);let c=c0-s-4;
+    // подписи не налезают друг на друга: сдвигаем вниз, пока не найдём свободное место
+    const tw=ctx.measureText(b.name).width;
+    for(let k=0;k<6&&labelBoxes.some(r=>Math.abs(r.x-a)<(r.w+tw)/2&&Math.abs(r.y-c)<13);k++)c+=13;
+    labelBoxes.push({x:a,y:c,w:tw});
+    ctx.lineWidth=3;ctx.strokeStyle='#000a';ctx.strokeText(b.name,a,c);ctx.fillStyle='#f3e4c6';ctx.fillText(b.name,a,c);
   }
   for(const g of loc.gates||[]){const [a,c]=screen(g.x,g.y);ctx.fillStyle='#d8c08a';ctx.fillRect(a-4,c-4,8,8)}
   if(loc.party){const [a,c]=screen(loc.party.x,loc.party.y);ctx.fillStyle='#ffd34d';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a,c,8,0,7);ctx.fill();ctx.stroke();

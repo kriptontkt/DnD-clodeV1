@@ -60,7 +60,7 @@ def pose(d, token, me):
     return {"ok": True}
 
 
-FX_KINDS = ("ping", "wave", "cheer", "shrug", "knock")
+FX_KINDS = ("ping", "wave", "cheer", "shrug", "knock", "finger")
 
 
 def fx(d, token, me):

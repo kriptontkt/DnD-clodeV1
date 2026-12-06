@@ -83,7 +83,7 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args() + OS.get_cmdline_args():
 		if str(arg).begins_with("--profile="):
 			login_file = "user://login_%s.cfg" % str(arg).trim_prefix("--profile=")
-	$HUD/CameraHint.text += " · C — лист · R — d20 · Q — пинг · 1-4 — жесты · F10 — сменить игрока"
+	$HUD/CameraHint.text += " · C — лист · R — d20 · Q — пинг · 1-5 — жесты · M — фон · F10 — сменить игрока"
 	_build_launcher()
 	_build_decor()
 	_build_hands()
@@ -312,9 +312,16 @@ func _set_hero(seat: Node3D, hero_name: String, player_id: String, look: String 
 	label.pixel_size = 0.004
 	label.font_size = 32
 	label.outline_size = 10
-	# Свою фигуру и своё имя не показываем: камера сидит внутри неё (вид от первого лица).
+	# Своё тело видно (смотришь вниз — сидишь на стуле), а голову, шлем и руки модели прячем:
+	# камера стоит в голове, руки свои (тонкие, с жестами).
 	if player_id == current_player_id and not player_id.is_empty():
-		figure.visible = false
+		label.visible = false
+		for mesh in figure.find_children("*", "MeshInstance3D", true, false):
+			var part: MeshInstance3D = mesh
+			var n: String = part.name.to_lower()
+			if "head" in n or "helmet" in n or "hat" in n or "hood" in n or "arm" in n:
+				part.visible = false
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _add_chat_line(message: Dictionary) -> void:
 	var author := str(message.get("author", "Мастер"))
@@ -364,7 +371,11 @@ func _input(event: InputEvent) -> void:
 					_send_api("fx", {"kind": "ping", "x": spot.x, "z": spot.z})
 				get_viewport().set_input_as_handled()
 				return
-			var gesture_keys: Dictionary = {KEY_1: "wave", KEY_2: "cheer", KEY_3: "shrug", KEY_4: "knock"}
+			if event.keycode == KEY_M and ambience_player != null:
+				ambience_player.stream_paused = not ambience_player.stream_paused   # M — фон вкл/выкл
+				get_viewport().set_input_as_handled()
+				return
+			var gesture_keys: Dictionary = {KEY_1: "wave", KEY_2: "cheer", KEY_3: "shrug", KEY_4: "knock", KEY_5: "finger"}
 			if gesture_keys.has(event.keycode):
 				_send_api("fx", {"kind": gesture_keys[event.keycode]})
 				get_viewport().set_input_as_handled()
@@ -431,7 +442,7 @@ func _input(event: InputEvent) -> void:
 			zoom_amount = clampf(zoom_amount - 0.15, 0.0, 0.6)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		camera_yaw = clampf(camera_yaw - event.relative.x * 0.003, deg_to_rad(-100), deg_to_rad(100))
-		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, deg_to_rad(-35), deg_to_rad(35))
+		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, deg_to_rad(-65), deg_to_rad(35))
 		head.rotation.y = clampf(camera_yaw, deg_to_rad(-100), deg_to_rad(100))  # поворот головы относительно места
 		head.rotation.x = camera_pitch
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -979,51 +990,133 @@ func _dress_figure(figure: Node3D, hero_name: String, look: String = "") -> void
 		var anim: AnimationPlayer = players[0]
 		if anim.has_animation("Sit_Chair_Idle"):
 			anim.play("Sit_Chair_Idle")
+	if str(figure.get_meta("player_id", "")) == current_player_id and not current_player_id.is_empty():
+		_build_model_arms(scene, prefix)
 
 
 # ================= СВОИ РУКИ =================
-# Простые руки от первого лица: правая тянется туда, куда наведена мышь (на стол), левая лежит на столе.
+# Руки от первого лица: плечо → локоть → кисть (двухзвенный IK), кисть с пальцами.
+# Правая тянется туда, куда наведена мышь (на стол), левая лежит на столе. Жесты 1–4 играются своими руками.
 
 const SHOULDER_R := Vector3(0.2, 1.38, -0.02)
 const SHOULDER_L := Vector3(-0.2, 1.38, -0.02)
-const HAND_REST_R := Vector3(0.24, 1.08, -0.45)
-const HAND_REST_L := Vector3(-0.24, 1.08, -0.42)
-const HAND_REACH := 1.0
-var hand_r: MeshInstance3D
-var hand_l: MeshInstance3D
-var arm_r: MeshInstance3D
-var arm_l: MeshInstance3D
+const HAND_REST_R := Vector3(0.22, 1.12, -0.42)
+const HAND_REST_L := Vector3(-0.22, 1.12, -0.40)
+const UPPER_LEN := 0.40
+const FORE_LEN := 0.40
+const HAND_REACH := 0.78
+const TABLE_Y := 1.09
+const ARM_LOOKS: Dictionary = {
+	"Knight": {"sleeve": Color(0.55, 0.57, 0.62), "cuff": Color(0.36, 0.38, 0.43), "metal": 0.8},
+	"Mage": {"sleeve": Color(0.2, 0.24, 0.55), "cuff": Color(0.78, 0.66, 0.3), "metal": 0.0},
+	"Rogue_Hooded": {"sleeve": Color(0.16, 0.22, 0.18), "cuff": Color(0.12, 0.1, 0.09), "metal": 0.0},
+	"Rogue": {"sleeve": Color(0.3, 0.2, 0.13), "cuff": Color(0.16, 0.11, 0.08), "metal": 0.0},
+	"Barbarian": {"sleeve": Color(0.87, 0.67, 0.52), "cuff": Color(0.36, 0.22, 0.12), "metal": 0.0},
+}
+
+class FpArm:
+	var side: float = 1.0
+	var shoulder: Vector3
+	var target: Vector3
+	var upper: MeshInstance3D
+	var fore: MeshInstance3D
+	var elbow: MeshInstance3D
+	var cuff: MeshInstance3D
+	var hand: Node3D
+	var fingers: Array[Node3D] = []
+	var curl: float = 0.25
+	var palm: String = "down"
+	var yaw: float = 0.0
+	var straight: int = -1   # этот палец не сгибается (для 🖕 — средний)
+	var elbow_pos: Vector3
+	var wrist_pos: Vector3
+	var hand_fwd: Vector3 = Vector3.FORWARD
+	var upper_len: float = 0.4
+	var fore_len: float = 0.4
+	var bones: Array[int] = []   # upperarm, lowerarm, hand в скелете модели (пусто — рисуем свои капсулы)
+
+var arm_r: FpArm
+var arm_l: FpArm
+var hand_r: Node3D   # точка правой кисти — для кубиков
+var sleeve_mat: StandardMaterial3D
+var cuff_mat: StandardMaterial3D
+var skin_mat: StandardMaterial3D
+var fp_gesture: String = ""
+var fp_gesture_t: float = 0.0
+const FP_GESTURE_LEN: Dictionary = {"wave": 1.6, "cheer": 1.4, "shrug": 1.2, "knock": 1.0, "finger": 1.8}
+
+func _capsule(radius: float, height: float, mat: Material) -> MeshInstance3D:
+	var mesh: CapsuleMesh = CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = maxf(height, radius * 2.0 + 0.001)
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 func _build_hands() -> void:
-	var skin: StandardMaterial3D = StandardMaterial3D.new()
-	skin.albedo_color = Color(0.87, 0.67, 0.52)
-	var sleeve: StandardMaterial3D = StandardMaterial3D.new()
-	sleeve.albedo_color = Color(0.33, 0.21, 0.14)
-	var parts: Array[MeshInstance3D] = []
-	for i in range(4):
-		var part: MeshInstance3D = MeshInstance3D.new()
-		if i < 2:
-			var fist: SphereMesh = SphereMesh.new()
-			fist.radius = 0.055
-			fist.height = 0.09
-			part.mesh = fist
-			part.material_override = skin
-		else:
-			var tube: CylinderMesh = CylinderMesh.new()
-			tube.top_radius = 0.045
-			tube.bottom_radius = 0.05
-			tube.height = 1.0
-			part.mesh = tube
-			part.material_override = sleeve
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	skin_mat = StandardMaterial3D.new()
+	skin_mat.albedo_color = Color(0.87, 0.67, 0.52)
+	skin_mat.roughness = 0.7
+	sleeve_mat = StandardMaterial3D.new()
+	cuff_mat = StandardMaterial3D.new()
+	_apply_hand_look("")
+	arm_r = _build_arm(1.0, SHOULDER_R, HAND_REST_R)
+	arm_l = _build_arm(-1.0, SHOULDER_L, HAND_REST_L)
+	hand_r = arm_r.hand
+
+func _build_arm(side: float, shoulder: Vector3, rest: Vector3) -> FpArm:
+	var arm: FpArm = FpArm.new()
+	arm.side = side
+	arm.shoulder = shoulder
+	arm.target = rest
+	arm.upper = _capsule(0.052, UPPER_LEN + 0.06, sleeve_mat)
+	arm.fore = _capsule(0.045, FORE_LEN + 0.04, sleeve_mat)
+	arm.elbow = _capsule(0.05, 0.1, sleeve_mat)
+	arm.cuff = _capsule(0.05, 0.11, cuff_mat)
+	for part in [arm.upper, arm.fore, arm.elbow, arm.cuff]:
 		$CameraRig.add_child(part)
-		parts.append(part)
-	hand_r = parts[0]
-	hand_l = parts[1]
-	arm_r = parts[2]
-	arm_l = parts[3]
-	hand_r.position = HAND_REST_R
-	hand_l.position = HAND_REST_L
+	arm.hand = Node3D.new()
+	$CameraRig.add_child(arm.hand)
+	# Ладонь: пальцы вдоль -Z, ладонь смотрит вниз (-Y).
+	var palm_mesh: BoxMesh = BoxMesh.new()
+	palm_mesh.size = Vector3(0.085, 0.028, 0.09)
+	var palm: MeshInstance3D = MeshInstance3D.new()
+	palm.mesh = palm_mesh
+	palm.material_override = skin_mat
+	palm.position = Vector3(0, 0, -0.04)
+	palm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arm.hand.add_child(palm)
+	var lengths: Array[float] = [0.06, 0.07, 0.065, 0.05]
+	for i in range(4):
+		var root: Node3D = Node3D.new()
+		root.position = Vector3((-0.03 + i * 0.02) * side, 0.0, -0.085)
+		arm.hand.add_child(root)
+		var finger: MeshInstance3D = _capsule(0.01, lengths[i], skin_mat)
+		finger.rotation.x = deg_to_rad(90)
+		finger.position = Vector3(0, 0, -lengths[i] / 2.0)
+		root.add_child(finger)
+		arm.fingers.append(root)
+	var thumb_root: Node3D = Node3D.new()
+	thumb_root.position = Vector3(-0.045 * side, -0.005, -0.03)
+	thumb_root.rotation = Vector3(0, deg_to_rad(40) * side, 0)
+	arm.hand.add_child(thumb_root)
+	var thumb: MeshInstance3D = _capsule(0.012, 0.055, skin_mat)
+	thumb.rotation.x = deg_to_rad(90)
+	thumb.position = Vector3(0, 0, -0.027)
+	thumb_root.add_child(thumb)
+	arm.fingers.append(thumb_root)
+	return arm
+
+func _apply_hand_look(look: String) -> void:
+	# Рукава под облик персонажа; у варвара голые руки и кожаный наруч.
+	var style: Dictionary = ARM_LOOKS.get(look, ARM_LOOKS["Rogue"])
+	sleeve_mat.albedo_color = style["sleeve"]
+	sleeve_mat.metallic = float(style["metal"])
+	sleeve_mat.roughness = 0.45 if float(style["metal"]) > 0.0 else 0.85
+	cuff_mat.albedo_color = style["cuff"]
+	cuff_mat.metallic = float(style["metal"])
 
 func _hand_target() -> Vector3:
 	# Куда тянется правая рука: точка на столе под курсором (или под центром экрана, если мышь захвачена).
@@ -1037,29 +1130,247 @@ func _hand_target() -> Vector3:
 	var direction: Vector3 = camera.project_ray_normal(screen_point)
 	if direction.y > -0.05:
 		return HAND_REST_R
-	var distance: float = (1.09 - origin.y) / direction.y
+	var distance: float = (TABLE_Y + 0.03 - origin.y) / direction.y
 	var hit_local: Vector3 = $CameraRig.to_local(origin + direction * distance)
 	var reach: Vector3 = hit_local - SHOULDER_R
-	if reach.length() > HAND_REACH * 1.6:
+	if reach.length() > HAND_REACH * 1.8:
 		return HAND_REST_R
 	if reach.length() > HAND_REACH:
 		reach = reach.normalized() * HAND_REACH
-	return SHOULDER_R + reach
+	var point: Vector3 = SHOULDER_R + reach
+	point.y = maxf(point.y, TABLE_Y + 0.03)   # кисть ложится на стол, а не проваливается
+	return point
+
+var gesture_yaw: float = 0.0
+
+func play_fp_gesture(kind: String) -> void:
+	if FP_GESTURE_LEN.has(kind):
+		fp_gesture = kind
+		fp_gesture_t = 0.0
+		gesture_yaw = ($CameraRig/Head as Node3D).rotation.y   # жест — туда, куда смотришь
+
+func _gesture_pose(t: float) -> Dictionary:
+	# Цели кистей и форма ладоней на момент t жеста (координаты CameraRig).
+	var k: float = clampf(t / float(FP_GESTURE_LEN[fp_gesture]), 0.0, 1.0)
+	var up: float = sin(k * PI)   # подъём и опускание
+	var pose: Dictionary = {"r": HAND_REST_R, "l": HAND_REST_L, "rp": "down", "lp": "down", "rc": 0.25, "lc": 0.25}
+	match fp_gesture:
+		"wave":
+			pose["r"] = HAND_REST_R.lerp(Vector3(0.32 + sin(t * 14.0) * 0.07 * up, 1.62, -0.42), up)
+			pose["rp"] = "out"
+			pose["rc"] = 0.0
+		"cheer":
+			pose["r"] = HAND_REST_R.lerp(Vector3(0.3, 1.95 + sin(t * 10.0) * 0.04, -0.3), up)
+			pose["l"] = HAND_REST_L.lerp(Vector3(-0.3, 1.95 + cos(t * 10.0) * 0.04, -0.3), up)
+			pose["rp"] = "out"
+			pose["lp"] = "out"
+			pose["rc"] = 0.9
+			pose["lc"] = 0.9
+		"shrug":
+			pose["r"] = HAND_REST_R.lerp(Vector3(0.42, 1.25, -0.38), up)
+			pose["l"] = HAND_REST_L.lerp(Vector3(-0.42, 1.25, -0.38), up)
+			pose["rp"] = "up"
+			pose["lp"] = "up"
+			pose["rc"] = 0.1
+			pose["lc"] = 0.1
+		"finger":
+			pose["r"] = HAND_REST_R.lerp(Vector3(0.18, 1.58, -0.5), up)
+			pose["rp"] = "back"
+			pose["rc"] = 1.0
+			pose["rs"] = 1
+		"knock":
+			var tap: float = absf(sin(k * PI * 3.0))
+			pose["r"] = Vector3(0.12, TABLE_Y + 0.05 + tap * 0.16, -0.5)
+			pose["rc"] = 1.0
+	return pose
 
 func _update_hands(delta: float) -> void:
-	if hand_r == null:
+	if arm_r == null:
 		return
-	var weight: float = minf(1.0, delta * 10.0)
-	hand_r.position = hand_r.position.lerp(_hand_target(), weight)
-	_place_arm(arm_r, SHOULDER_R, hand_r.position)
-	_place_arm(arm_l, SHOULDER_L, hand_l.position)
+	var weight: float = minf(1.0, delta * 12.0)
+	var right: Vector3 = _hand_target()
+	var left: Vector3 = HAND_REST_L
+	var right_palm: String = "down"
+	var left_palm: String = "down"
+	var right_curl: float = 0.25
+	var left_curl: float = 0.3
+	var right_straight: int = -1
+	if not fp_gesture.is_empty():
+		fp_gesture_t += delta
+		if fp_gesture_t >= float(FP_GESTURE_LEN[fp_gesture]):
+			fp_gesture = ""
+		else:
+			var pose: Dictionary = _gesture_pose(fp_gesture_t)
+			var turn: Basis = Basis(Vector3.UP, gesture_yaw)
+			right = turn * Vector3(pose["r"])
+			left = turn * Vector3(pose["l"])
+			right_palm = pose["rp"]
+			left_palm = pose["lp"]
+			right_curl = pose["rc"]
+			left_curl = pose["lc"]
+			right_straight = int(pose.get("rs", -1))
+			weight = minf(1.0, delta * 18.0)
+	arm_r.target = arm_r.target.lerp(right, weight)
+	arm_l.target = arm_l.target.lerp(left, weight)
+	arm_r.curl = lerpf(arm_r.curl, right_curl, weight)
+	arm_l.curl = lerpf(arm_l.curl, left_curl, weight)
+	var yaw_now: float = gesture_yaw if not fp_gesture.is_empty() else 0.0
+	arm_r.yaw = yaw_now
+	arm_l.yaw = yaw_now
+	arm_r.palm = right_palm
+	arm_r.straight = right_straight
+	arm_l.palm = left_palm
+	_solve_arm(arm_r)
+	_solve_arm(arm_l)
+	if model_skeleton != null:
+		_pose_model_arm(arm_r)
+		_pose_model_arm(arm_l)
 
-func _place_arm(arm: MeshInstance3D, shoulder: Vector3, hand: Vector3) -> void:
-	# Цилиндр от плеча до кисти.
-	var span: Vector3 = hand - shoulder
+func _solve_arm(arm: FpArm) -> void:
+	# Двухзвенный IK: локоть уходит вниз и наружу.
+	var to_target: Vector3 = arm.target - arm.shoulder
+	var dist: float = clampf(to_target.length(), 0.05, (arm.upper_len + arm.fore_len) * 0.995)
+	var dir: Vector3 = to_target.normalized()
+	var wrist: Vector3 = arm.shoulder + dir * dist
+	var along: float = (arm.upper_len * arm.upper_len - arm.fore_len * arm.fore_len + dist * dist) / (2.0 * dist)
+	var bend: float = sqrt(maxf(arm.upper_len * arm.upper_len - along * along, 0.0))
+	var pole: Vector3 = Vector3(0.6 * arm.side, -1.0, 0.25)
+	pole = (pole - dir * pole.dot(dir)).normalized()
+	var elbow: Vector3 = arm.shoulder + dir * along + pole * bend
+	_place_segment(arm.upper, arm.shoulder, elbow)
+	_place_segment(arm.fore, elbow, wrist)
+	arm.elbow.position = elbow
+	var fore_dir: Vector3 = (wrist - elbow).normalized()
+	_place_segment(arm.cuff, wrist - fore_dir * 0.1, wrist - fore_dir * 0.01)
+	var fwd: Vector3 = fore_dir
+	var up_hint: Vector3 = Vector3.UP
+	match arm.palm:
+		"out":
+			fwd = (fore_dir + Vector3.UP * 1.5).normalized()
+			up_hint = Vector3(0, 0, 1)
+		"up":
+			up_hint = Vector3.DOWN
+		"back":
+			fwd = (fore_dir + Vector3.UP * 2.5).normalized()
+			up_hint = Vector3(0, 0, -1)   # тыльная сторона к остальным
+	up_hint = Basis(Vector3.UP, arm.yaw) * up_hint
+	if absf(fwd.dot(up_hint)) > 0.97:
+		up_hint = Vector3(0, 0, 1)
+	arm.hand.transform = Transform3D(Basis.looking_at(fwd, up_hint), wrist)
+	arm.elbow_pos = elbow
+	arm.wrist_pos = wrist
+	arm.hand_fwd = fwd
+	for i in range(arm.fingers.size()):
+		var bend_angle: float = 0.0 if i == arm.straight else arm.curl * (1.5 if i < 4 else 0.6)
+		arm.fingers[i].rotation.x = -bend_angle
+
+func _place_segment(part: MeshInstance3D, from: Vector3, to: Vector3) -> void:
+	var span: Vector3 = to - from
 	var length: float = maxf(span.length(), 0.01)
-	var turn: Basis = Basis(Quaternion(Vector3.UP, span / length))
-	arm.transform = Transform3D(turn * Basis.from_scale(Vector3(1.0, length, 1.0)), (shoulder + hand) / 2.0)
+	part.transform = Transform3D(Basis(Quaternion(Vector3.UP, span / length)), (from + to) / 2.0)
+
+
+# ---- руки из модели персонажа: настоящие рукава и кисти KayKit, кости крутим нашим IK ----
+var model_arms: Node3D
+var model_skeleton: Skeleton3D
+var model_key: String = ""
+
+func _build_model_arms(scene: PackedScene, prefix: String) -> void:
+	# Руки KayKit слишком толстые для вида от первого лица, поэтому сами меши не берём:
+	# снимаем с текстуры модели цвета рукава, наруча и перчатки и красим ими свои тонкие руки.
+	if arm_r == null or model_key == scene.resource_path:
+		return
+	model_key = scene.resource_path
+	var body: Node3D = scene.instantiate()
+	var arm_mesh: MeshInstance3D = null
+	for mesh in body.find_children("*", "MeshInstance3D", true, false):
+		if (mesh as Node).name == prefix + "_ArmRight":
+			arm_mesh = mesh
+	if arm_mesh == null or arm_mesh.mesh == null:
+		body.free()
+		return
+	var material: Material = arm_mesh.get_active_material(0)
+	if material == null:
+		material = arm_mesh.mesh.surface_get_material(0)
+	var texture: Texture2D = null
+	if material is BaseMaterial3D:
+		texture = (material as BaseMaterial3D).albedo_texture
+	if texture == null:
+		body.free()
+		return
+	var image: Image = texture.get_image()
+	if image == null:
+		body.free()
+		return
+	if image.is_compressed():
+		image.decompress()
+	var arrays: Array = arm_mesh.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	body.free()
+	if verts.is_empty() or uvs.size() != verts.size():
+		return
+	# Рука в T-позе лежит вдоль одной оси: доля пути от плеча к кисти по самой длинной оси.
+	var lo: Vector3 = verts[0]
+	var hi: Vector3 = verts[0]
+	for v in verts:
+		lo = lo.min(v)
+		hi = hi.max(v)
+	var size: Vector3 = hi - lo
+	var axis: int = 0 if size.x >= size.y and size.x >= size.z else (1 if size.y >= size.z else 2)
+	var sums: Array[Color] = [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
+	var counts: Array[int] = [0, 0, 0]
+	var w: int = image.get_width()
+	var h: int = image.get_height()
+	for i in range(verts.size()):
+		var f: float = (verts[i][axis] - lo[axis]) / maxf(size[axis], 0.0001)
+		var near_body: bool = absf(lo[axis]) < absf(hi[axis])   # плечо — ближе к центру модели
+		if not near_body:
+			f = 1.0 - f
+		var zone: int = 0 if f < 0.5 else (1 if f < 0.75 else 2)
+		var px: Color = image.get_pixel(clampi(int(uvs[i].x * w), 0, w - 1), clampi(int(uvs[i].y * h), 0, h - 1))
+		sums[zone] += px
+		counts[zone] += 1
+	var colors: Array[Color] = []
+	for zone in range(3):
+		colors.append(sums[zone] / float(maxi(counts[zone], 1)) if counts[zone] > 0 else Color(0.5, 0.4, 0.3))
+	sleeve_mat.albedo_color = colors[0]
+	cuff_mat.albedo_color = colors[1]
+	skin_mat.albedo_color = colors[2]
+	var metal: float = 0.7 if prefix == "Knight" else 0.0
+	sleeve_mat.metallic = metal
+	cuff_mat.metallic = metal
+	sleeve_mat.roughness = 0.5 if metal > 0.0 else 0.85
+
+
+const PALM_ROLL: Dictionary = {"down": 0.0, "up": PI, "out": PI / 2.0, "back": -PI / 2.0}
+
+func _pose_model_arm(arm: FpArm) -> void:
+	if arm.bones.size() < 3:
+		return
+	var sk: Skeleton3D = model_skeleton
+	var to_sk: Transform3D = sk.global_transform.affine_inverse() * $CameraRig.global_transform
+	var joints: Array[Vector3] = [to_sk * arm.shoulder, to_sk * arm.elbow_pos, to_sk * arm.wrist_pos,
+		to_sk * (arm.wrist_pos + arm.hand_fwd * 0.1)]
+	var parent: int = sk.get_bone_parent(arm.bones[0])
+	var parent_global: Transform3D = sk.get_bone_global_pose(parent) if parent >= 0 else Transform3D()
+	for i in range(3):
+		var bone: int = arm.bones[i]
+		var rest: Transform3D = sk.get_bone_rest(bone)
+		var natural: Basis = parent_global.basis * rest.basis
+		var want: Vector3 = (joints[i + 1] - joints[i]).normalized()
+		var have: Vector3 = natural.y.normalized()
+		var global_basis: Basis = Basis(Quaternion(have, want)) * natural
+		if i == 2:
+			global_basis = Basis(want, float(PALM_ROLL.get(arm.palm, 0.0)) * arm.side) * global_basis
+		var local_basis: Basis = (parent_global.basis.inverse() * global_basis).orthonormalized()
+		sk.set_bone_pose_rotation(bone, local_basis.get_rotation_quaternion())
+		parent_global = parent_global * Transform3D(local_basis, rest.origin)
+	# У кистей KayKit пальцев нет — для 🖕 высовываем свой средний палец из кулака.
+	arm.hand.visible = arm.straight >= 0
+	if arm.straight >= 0:
+		for child in arm.hand.get_children():
+			(child as Node3D).visible = child == arm.fingers[arm.straight]
 
 
 # ================= КУБИКИ =================
@@ -1230,6 +1541,8 @@ func _throw_die(from: Vector3, value: int, is_d20: bool) -> void:
 		var oldest: RigidBody3D = live_dice.pop_front()
 		if is_instance_valid(oldest):
 			oldest.queue_free()
+	if from.z < -2.55:   # мастер за ширмой: кубик вылетает из-за неё сверху
+		from = Vector3(from.x * 0.5, 1.85, -2.45)
 	die.global_position = from
 	var target: Vector3 = Vector3(randf_range(-0.6, 0.6), 1.05, clampf(from.z * 0.3, -1.5, 1.5))
 	die.linear_velocity = (target - from).normalized() * 3.2 + Vector3(0, 1.2, 0)
@@ -1626,6 +1939,7 @@ const GESTURES: Dictionary = {
 	"cheer": {"anim": "Cheer", "icon": "🎉"},
 	"shrug": {"anim": "Hit_B", "icon": "🤷"},
 	"knock": {"anim": "Unarmed_Melee_Attack_Punch_A", "icon": "✊"},
+	"finger": {"anim": "Interact", "icon": "🖕"},
 }
 
 func _sfx(sound: String, volume_db: float = -6.0) -> void:
@@ -1639,6 +1953,8 @@ func _sfx(sound: String, volume_db: float = -6.0) -> void:
 	player.play()
 	player.finished.connect(player.queue_free)
 
+var ambience_player: AudioStreamPlayer
+
 func _build_ambience() -> void:
 	# Фон таверны: гул и треск огня по кругу, тихо.
 	var path: String = SFX + "tavern.wav"
@@ -1650,9 +1966,10 @@ func _build_ambience() -> void:
 	stream.loop_end = int(stream.get_length() * stream.mix_rate)
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()
 	player.stream = stream
-	player.volume_db = -16.0
+	player.volume_db = -20.0
 	add_child(player)
 	player.play()
+	ambience_player = player
 
 func _on_action_typing() -> void:
 	# «✍ пишет…» над головой — не чаще раза в 2.5 с.
@@ -1692,7 +2009,10 @@ func _on_fx(payload: Dictionary) -> void:
 		return
 	var gesture: Dictionary = GESTURES[kind]
 	if kind == "knock":
-		_sfx("fail", -10.0)
+		for i in range(3):
+			get_tree().create_timer(0.33 * (i + 1) - 0.02).timeout.connect(_sfx.bind("knock", -4.0))
+	if who == current_player_id:
+		play_fp_gesture(kind)   # своя фигура скрыта — жест показываем своими руками
 	var figure: Node3D = _figure_by_id(who)
 	if figure == null:
 		return

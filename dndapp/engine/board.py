@@ -247,6 +247,7 @@ class Engine:
 
     def __init__(self, board, party):
         self.b = board
+        self.fresh_units = set()   # юниты, добавленные в этом прогоне (переживают новое поле)
         self.party = party if isinstance(party, dict) else {}
         if not isinstance(party, dict):
             _bad_party_shape("root")
@@ -450,18 +451,27 @@ class Engine:
         return pos, kw, flags
 
     def c_board(self, rest):
-        pos, kw, _ = self._opts(rest)
+        pos, kw, flags = self._opts(rest)
         if pos and pos[0].lower() in ("off", "выкл"):
             self.b["on"] = False
+            self._clear_units()   # бой кончился — фишки прошлого боя не тащим в следующий
             self.party.pop("combat", None)
             self.party_changed = True
             self.out.append("(поле боя убрано)")
+            return
+        if pos and pos[0].lower() in ("clear", "очистить"):
+            n = len(self.b["units"])
+            self._clear_units()
+            self.out.append(f"(с поля убрано фишек: {n})")
             return
         if pos and pos[0].lower() in ("on", "вкл"):
             if not self.b["w"]:
                 raise EngineError("поля ещё нет — board <местность>")
             self.b["on"] = True
             return
+        size_re = r"^\d+[xх×]\d+$"
+        size = next((p for p in pos if re.match(size_re, p)), None)
+        pos = [p for p in pos if not re.match(size_re, p) and p.lower() != "keep"]   # «по сцене» шлёт только размер
         biome = (pos[0] if pos else self.party.get("scene") or "plain").lower()
         road = biome in ("road", "тракт", "дорога")
         if road and pos:
@@ -472,7 +482,6 @@ class Engine:
         if not pos:   # «по сцене»: сцена из party.json может называться иначе
             biome = SCENE_ALIAS.get(biome, biome if biome in mapgen.RECIPES else "plain")
         w, h = 24, 16
-        size = next((p for p in pos[1:] if re.match(r"^\d+[xх×]\d+$", p)), None)
         if size:
             w, h = map(int, re.split(r"[xх×]", size))
         feats = [f.strip() for f in (kw.get("feature") or kw.get("features") or "").split(",") if f.strip()]
@@ -488,7 +497,8 @@ class Engine:
         if biome not in mapgen.RECIPES:
             raise EngineError(f"нет такой местности «{biome}» (есть: {', '.join(mapgen.BIOMES)})")
         g = mapgen.generate(biome, w, h, kw.get("seed"), features=feats)
-        keep_units = {k: v for k, v in self.b["units"].items()}
+        keep_all = "keep" in flags or "keep" in kw
+        keep_units = {k: v for k, v in self.b["units"].items() if keep_all or k in self.fresh_units}
         self.b.update(g, on=True, id=self.b.get("id", 0) + 1, tokens={}, order=[], turn=0, round=0, marks={}, plans={},
                       seen="", fog=g["biome"] in DARK_BIOMES, light=8 if g["biome"] not in DARK_BIOMES else 6,
                       weather=AUTO_WEATHER.get(g["biome"], "none"))
@@ -757,6 +767,7 @@ class Engine:
                  "icon": kw.get("icon", ""), "color": kw.get("color", ""), "cond": {},
                  "saves": saves, "hidden": "hidden" in flags, "dead": False, "note": kw.get("note", "")}
             self.b["units"][uid] = u
+            self.fresh_units.add(uid)
             made.append(u)
         if self.b.get("w"):
             if kw.get("at"):
@@ -774,6 +785,13 @@ class Engine:
                 for u, (x, y) in zip(made, mapgen.spawn_cells(self.b, "us" if side == "us" else "them", len(made))):
                     self.place("u:" + u["id"], x, y, check=False)
         self.out.append(f"(на поле: {', '.join(u['name'] for u in made)})")
+
+    def _clear_units(self):
+        for uid in list(self.b["units"]):
+            self.b["tokens"].pop("u:" + uid, None)
+        self.b["units"] = {}
+        self.b["order"] = [k for k in self.b.get("order", []) if not k.startswith("u:")]
+        self.b["turn"] = 0
 
     def c_del(self, rest):
         for e in self.find(" ".join(rest), many=True):

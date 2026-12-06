@@ -9,6 +9,7 @@
 """
 import copy
 import fnmatch
+import hashlib
 import json
 import os
 import random
@@ -714,6 +715,7 @@ GUIDE_LINES = [
     "  Заранее: prop сундук F5 lock=2 trap=\"игла с ядом\" loot=\"40 зм\"; после: obj F5 open|jammed|broken.",
     "  Ловушка/добыча в turn.md видны только тебе. Тракт с телегами: board road (или feature=road).",
     "Поле по местности: board forest|jungle|plain|mountains|sea|shore|desert|frost|cursed|town|castle|dungeon|cave|swamp|crypt [24x16].",
+    "  Новое поле и board off убирают фишки прошлого боя; перенести их на новое поле — board <местность> keep.",
     "ПОЛЕ ДОЛЖНО СОВПАДАТЬ С ТЕКСТОМ. Описал сцену — переведи её в команды того же блока:",
     "  особенности: board cave feature=hall (круглый зал), lake, clearing, pass (ущелье), bridge, square, ring;",
     "  АРЕНА: board arena (песчаный овал 26x18, трибуны-стены, ворота слева/справа, колонны, стойки с оружием);",
@@ -1957,12 +1959,24 @@ def _public_context():
     return context
 
 
+NAMED_HP_RE = re.compile(r"\s*·?\s*\b(?:HP|ХП|хиты|КД)\s+([^\d:\n·→][^:\n·→]{0,39}?)\s*:\s*\d+(?:\s*/\s*\d+)?(?:\s*→\s*\d+)?", re.I)
+
+
+def _hide_named_hp(text, hero_re):
+    """«HP Второй: 160 → 113» мастер пишет руками — у не-героев убираем целиком."""
+    def sub(m):
+        who = m.group(1).strip()
+        return m.group(0) if hero_re and hero_re.match(who) else ""
+    return NAMED_HP_RE.sub(sub, text)
+
+
 def public_text(text, context=None):
     """Only known non-hero names and recorded engine output; never guess prose stats."""
     if not re.search(r"КД|HP|ХП|хиты|🎲", text, re.I):
         return text
     heroes, enemies, records, canonical, name_re = context or _public_context()
     hero_re = _names_regex(heroes)[0]
+    text = _hide_named_hp(text, hero_re)
     out, target_is_enemy = [], False
     for line in text.split("\n"):
         found = list(name_re.finditer(line)) if name_re else []
@@ -2081,12 +2095,39 @@ def journal_lines():
         seen = {"mtime": mt, "round": since}
         store.put(config["campaign"], "journal_seen", seen)
     behind = state["round"] - seen.get("round", state["round"])
+    lines = _quest_stale_lines()
     if behind < JOURNAL_STALE:
-        return []
+        return lines
     return [f"## ⚠ Журнал отряда не обновлялся {behind} ходов (с хода {seen['round']})", "",
             "Игроки видят в нём старые задания и улики. Сверь с последними событиями и поправь в этом ответе",
             "  командами quest / clue / when (задания взяты / выполнены / провалены / отложены, улики, «когда мы»).",
-            "  Журнал ведётся только в journal.json (команды движка quest/clue или правка файла), экран обновится сам.", ""]
+            "  Журнал ведётся только в journal.json (команды движка quest/clue или правка файла), экран обновится сам.", ""] + lines
+
+
+QUEST_STALE = 6   # ходов без изменений в заданиях (улики не в счёт)
+
+
+def _quest_stale_lines():
+    """Улики мастер дописывает часто, а задания забывает: следим за заданиями отдельно."""
+    try:
+        data = journal.load(world_root()) or {}
+    except Exception:
+        return []
+    sig = hashlib.md5(json.dumps([data.get("quests"), data.get("done")], ensure_ascii=False,
+                                 sort_keys=True).encode()).hexdigest()
+    seen = store.get(config["campaign"], "quests_seen") or {}
+    if seen.get("sig") != sig:
+        seen = {"sig": sig, "round": state["round"]}
+        store.put(config["campaign"], "quests_seen", seen)
+    behind = state["round"] - seen.get("round", state["round"])
+    if behind < QUEST_STALE:
+        return []
+    active = len(data.get("quests") or [])
+    return [f"## ⚠ Задания в журнале не менялись {behind} ходов (активных: {active})", "",
+            "Улики ты пишешь, а цели отряда стоят. Пройдись по последним ходам и в ЭТОМ ответе:",
+            "  новая цель или поручение → quest \"…\" new;  продвинулись → quest \"…\" step=\"…\";",
+            "  сделано → quest \"…\" done=\"…\";  бросили/отложили → tag=\"Отложено\" или fail=\"…\".",
+            "  Если по заданиям правда ничего не изменилось — добавь шаг к текущему, где отряд сейчас.", ""]
 
 
 def _current_location():
@@ -2364,10 +2405,19 @@ def apply_stage():
     return True
 
 
+ACK_RE = re.compile(r"^[ \t]*\((?:Понял|Понимаю|Трактую|Принял)[^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)[ \t]*$\n?", re.M)
+
+
+def strip_acks(text):
+    """Служебные «(Понял как … без боя и без бросков.)» игрокам не нужны — убираем отдельные такие строки."""
+    cleaned = re.sub(r"\n{3,}", "\n\n", ACK_RE.sub("", text)).strip()
+    return cleaned or text   # ответ из одной такой строки не превращаем в пустой
+
+
 def run_reply_block(body):
     """Блок <!--engine … --> из ответа мастера: убрать из текста, выполнить после публикации."""
     blocks = eboard.ENGINE_BLOCK_RE.findall(body)
-    public = eboard.ENGINE_BLOCK_RE.sub("", body).strip()
+    public = strip_acks(eboard.ENGINE_BLOCK_RE.sub("", body).strip())
     return public, "\n".join(blocks)
 
 

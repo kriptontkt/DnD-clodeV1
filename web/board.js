@@ -477,12 +477,13 @@ function side(){if(!info||!B)return;info.innerHTML='';
 function hostTools(){const h=document.createElement('div');h.id='bhost';h.innerHTML=`<h4>Хост</h4>
  <div class="row"><select id="bbio">${BIOMES.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join('')}</select>
  <select id="bsize"><option value="20x12">малое</option><option value="24x16" selected>среднее</option><option value="32x20">большое</option></select></div>
- <div class="row"><button id="bnew" style="flex:1">${B&&B.on?'Новое поле':'Создать поле'}</button>${B&&B.on?'<button id="boff">Убрать</button>':''}</div>
+ <div class="row"><button id="bnew" style="flex:1">${B&&B.on?'Новое поле':'Создать поле'}</button>${B&&B.on?'<button id="bclr" title="Убрать врагов и временных союзников, поле оставить">🧹 Фишки</button><button id="boff">Убрать</button>':''}</div>
  ${B&&B.on?`<div class="row"><button id="binit" style="flex:1">🎲 Инициатива</button><button id="bnext" style="flex:1">След. ▶</button></div>`:''}
  <div class="muted" style="font-size:11px;color:var(--dim)">Врагов, их HP и КД ставит мастер — хосту, как игроку, их цифры не показываются.</div>`;
   info.appendChild(h);
   const run=cmd=>api('engine',{cmd}).then(r=>{if(r.out&&r.out.length)toast(r.out.join(' · ').slice(0,200))}).catch(()=>{});
   $('bnew').onclick=()=>{const b=$('bbio').value;if(B&&B.on&&!confirm('Создать новое поле? Фишки встанут в зоны заново.'))return;run(`board ${b||''} ${$('bsize').value}`.replace('board  ','board '))};
+  if($('bclr'))$('bclr').onclick=()=>{if(confirm('Убрать с поля всех, кроме героев отряда?'))run('board clear')};
   if($('boff'))$('boff').onclick=()=>{if(confirm('Убрать поле боя?'))run('board off')};
   if($('binit')){$('binit').onclick=()=>run('init');$('bnext').onclick=()=>run('next')}}
 
