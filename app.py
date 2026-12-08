@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -96,6 +97,54 @@ def _fix_console():
     threading.excepthook = lambda a: hook(a.exc_type, a.exc_value, a.exc_traceback)
 
 
+OUR_IMAGES = ("python.exe", "pythonw.exe", "dnd.exe")
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def _image_of(pid):
+    """Имя exe процесса (Windows) или '' если процесса нет."""
+    try:
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True,
+                             text=True, timeout=5, creationflags=NO_WINDOW).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    first = out.splitlines()[0] if out else ""
+    return first.split('","')[0].strip('"').lower() if first.startswith('"') else ""
+
+
+def _port_owners(port):
+    try:
+        out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, timeout=5,
+                             creationflags=NO_WINDOW).stdout
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    pids = set()
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 5 and parts[3].upper() == "LISTENING" and parts[1].rsplit(":", 1)[-1] == str(port) \
+                and parts[4].isdigit():
+            pids.add(int(parts[4]))
+    return pids
+
+
+def stop_old_servers(data_dir, port):
+    """Перед запуском гасим прошлый сервер DnD Clode — того, кто слушает наш порт.
+    Чужие программы (не python/pythonw/DnD.exe) не трогаем."""
+    if os.name != "nt":
+        return
+    pids = _port_owners(port)   # все, кто слушает наш порт (на Windows их бывает несколько сразу)
+    pids.discard(os.getpid())
+    killed = []
+    for pid in pids:
+        if _image_of(pid) in OUR_IMAGES:
+            subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True, timeout=10,
+                           creationflags=NO_WINDOW)
+            killed.append(pid)
+    if killed:
+        print("Остановлен прошлый сервер, PID:", ", ".join(map(str, killed)))
+        time.sleep(0.8)
+
+
 class Host:
     """Запущенный хост: игра + веб-сервер + объявление в сети."""
 
@@ -105,6 +154,7 @@ class Host:
 
     def start(self):
         paths.ensure_data(self.data_dir)
+        stop_old_servers(self.data_dir, self.port)
         game.start(self.data_dir, os.path.join(paths.resource_dir(), "web"), self.port)
         self.server = ServerThread(port=self.port)
         self.server.start()

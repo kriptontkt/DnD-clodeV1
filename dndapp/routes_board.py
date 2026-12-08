@@ -84,7 +84,9 @@ def skin(d, token, me):
     eng = game.engine()
     key = game.my_hero_key(me, eng)
     if not key:
-        raise game.ApiError("Сначала выберите героя (имя персонажа в профиле)")
+        if not d.get("set"):          # фоновая проверка в начале игры: героя ещё нет на листе — молча
+            return {"ok": True, "hero": None, "cats": {}}
+        raise game.ApiError("Твоего героя ещё нет на листе отряда — мастер добавит его по анкете")
     name = key[2:]
     party = game.load_party() or {}
     allskins = game.store.get(game.config["campaign"], "skins") or {}

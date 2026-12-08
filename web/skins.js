@@ -46,6 +46,7 @@ function loop(){const c=document.querySelector('#skinm .big');if(!c){raf=0;retur
 
 async function open(){
   try{data=await api('skin')}catch(e){return}
+  if(!data.hero){toast('Твоего героя ещё нет на листе отряда — мастер добавит его по анкете');return}
   pick={...data.skin};
   const m=document.createElement('div');m.id='skinm';m.innerHTML=`<div class="box"><div class="left"><h3>🎨 Моя фишка</h3>
     <canvas class="big" width="200" height="200"></canvas><div class="lv"></div>

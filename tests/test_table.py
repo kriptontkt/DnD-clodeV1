@@ -673,3 +673,18 @@ def test_npc_agenda_hidden_card_goes_to_turn(tmp_path, monkeypatch):
     party["npc"].append({"n": "Хорг"})
     game.state["pending_turn"] = "Хорг, держи"
     assert "без карточки" in "\n".join(game.agenda_lines([]))
+
+
+def test_hero_stub_from_form(tmp_path, monkeypatch):
+    from dndapp import game
+    party = {"members": []}
+    monkeypatch.setattr(game, "forms", lambda: {"p1": {"name": "Алгебра Пацци", "race": "человек", "cls": "воин"}})
+    monkeypatch.setattr(game, "load_party", lambda: party)
+    monkeypatch.setattr(game, "_write_party", lambda p: None)
+    monkeypatch.setattr(game, "send_all", lambda *a: None)
+    monkeypatch.setattr(game, "public_party", lambda: {})
+    assert game.ensure_form_heroes() == ["Алгебра Пацци"]
+    assert game.ensure_form_heroes() == []
+    assert "нет HP" in "\n".join(game.hero_sheet_lines())
+    party["members"][0]["bars"] = [{"label": "HP", "cur": 10, "max": 10}]
+    assert game.hero_sheet_lines() == []

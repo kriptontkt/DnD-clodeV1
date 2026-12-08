@@ -805,6 +805,45 @@ def forms_for_gm():
     return out
 
 
+def _same_hero(a, b):
+    a, b = str(a).lower().strip(), str(b).lower().strip()
+    return bool(a and b) and (a == b or a.split()[0] == b.split()[0])
+
+
+def ensure_form_heroes():
+    """Герой есть в анкете, но мастер не завёл его на листе — заводим заготовку сами, чтобы панель
+    не была пустой, а мастер получает требование заполнить HP и лист (hero_sheet_lines)."""
+    party = load_party()
+    if party is None:
+        party = {"title": "", "members": []}
+    members = party.setdefault("members", [])
+    added = []
+    for f in forms().values():
+        name = (f.get("name") or "").strip()
+        if not name or any(_same_hero(m.get("name", ""), name) for m in members if isinstance(m, dict)):
+            continue
+        who = " ".join(x for x in (f.get("race", ""), f.get("cls", "")) if x).strip()
+        members.append({"name": name, "text": "Ур. 1" + (f" · {who[:60]}" if who else ""), "items": []})
+        added.append(name)
+    if added:
+        _write_party(party)
+        send_all("party", public_party())
+    return added
+
+
+def hero_sheet_lines():
+    """Каждый ход, пока у героя нет HP на листе: мастер обязан заполнить."""
+    party = load_party() or {}
+    bare = [m.get("name") for m in party.get("members", []) if isinstance(m, dict)
+            and not any(str(b.get("label", "")).upper() in ("HP", "ХП") for b in m.get("bars", []) or [])]
+    if not bare:
+        return []
+    return [f"## ⚠ У героев нет HP на листе: {', '.join(bare)}", "",
+            "Сервер завёл заготовку по анкете. В ЭТОМ ответе допиши в party.json у каждого: bars с HP",
+            "(и маной/ресурсом, если есть), \"text\" с уровнем, items из снаряжения анкеты, sheet (stats, kv с КД).",
+            "Пока HP нет — не пиши «HP по листу»: листа нет, игрок видит пустую панель.", ""]
+
+
 def mark_forms_seen():
     store.put(config["campaign"], "forms_seen", {pid: f.get("updated") for pid, f in forms().items()})
 
@@ -883,6 +922,10 @@ def write_turn_file():
             res = "; ".join(f"{o} — {', '.join(m.get('votes', {}).get(str(i), [])) or 'никто'}" for i, o in enumerate(opts))
             lines += [f"- «{m['text'][:120] if m['kind'] == 'poll' else 'голосование мастера'}»: {res}"]
         lines += [""]
+    try:
+        ensure_form_heroes()
+    except Exception as e:    # заготовка героя не должна ломать turn.md
+        print("Заготовка героя:", e)
     lines += forms_for_gm()
     lines += sidekick.talk_lines(store, config["campaign"], mark=waiting)
     lines += board_summary()
@@ -898,6 +941,7 @@ def write_turn_file():
     lines += location_lines()
     lines += world_ahead_lines()
     if waiting:
+        lines += hero_sheet_lines()
         lines += audit_lines()
         lines += agenda_lines(hist)
         lines += recall_hints(hist)
