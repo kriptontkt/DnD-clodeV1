@@ -1,4 +1,6 @@
 """Synthetic HTTP access checks for the shared world-file policy."""
+import os as _os
+_os.environ.setdefault("DND_HELPER_LLM", "local")   # тесты не ходят в настоящий Claude Haiku
 import asyncio
 import base64
 import contextlib

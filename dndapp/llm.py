@@ -60,9 +60,14 @@ def _prompt_from(messages):
     return "\n\n".join(parts)
 
 
+def _backend():
+    # переменная окружения важнее настройки: тесты так отключают настоящий Haiku
+    return os.environ.get("DND_HELPER_LLM") or BACKEND
+
+
 def available(url=None):
     """(есть ли кому отвечать, подпись модели) — для кнопок и статуса."""
-    if BACKEND == "haiku" and time.time() - _haiku_down["t"] > 60:
+    if _backend() == "haiku" and time.time() - _haiku_down["t"] > 60:
         return True, "Claude Haiku"
     u, m = find(url)
     return bool(u), m or ""
@@ -93,7 +98,7 @@ def haiku_chat(messages, max_tokens=700, timeout=180):
 
 def chat(messages, url=None, model=None, max_tokens=700, temperature=0.2, timeout=180):
     """Один ответ модели. Haiku по умолчанию, при недоступности — локальная; LLMError с понятной причиной."""
-    if BACKEND == "haiku" and time.time() - _haiku_down["t"] > 60:
+    if _backend() == "haiku" and time.time() - _haiku_down["t"] > 60:
         try:
             return haiku_chat(messages, max_tokens=max_tokens, timeout=timeout)
         except LLMUnavailable:

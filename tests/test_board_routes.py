@@ -1,4 +1,6 @@
 """Behavior snapshot captured before extracting the board API routes."""
+import os as _os
+_os.environ.setdefault("DND_HELPER_LLM", "local")   # тесты не ходят в настоящий Claude Haiku
 import copy
 import json
 from pathlib import Path

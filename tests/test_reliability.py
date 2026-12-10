@@ -1,5 +1,7 @@
 """Сейвы, протокол reply.md, заметки с версиями (перенесено с сайта DnD local на SQLite).
 Run: python -m unittest discover -s tests -v. Всё во временной папке — реальные кампании не трогаются."""
+import os as _os
+_os.environ.setdefault("DND_HELPER_LLM", "local")   # тесты не ходят в настоящий Claude Haiku
 import json
 import os
 import tempfile

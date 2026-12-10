@@ -3,6 +3,8 @@
 Run: python -m unittest discover -s tests -v
 Работает во временной папке; если рядом лежит копия реальной кампании (DND_TEST_CAMPAIGNS), берёт её.
 """
+import os as _os
+_os.environ.setdefault("DND_HELPER_LLM", "local")   # тесты не ходят в настоящий Claude Haiku
 import asyncio
 import json
 import os

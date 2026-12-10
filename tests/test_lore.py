@@ -1,4 +1,6 @@
 """📜 «Что мы знаем»: только опубликованное, поиск с родственными словами, без секретов."""
+import os as _os
+_os.environ.setdefault("DND_HELPER_LLM", "local")   # тесты не ходят в настоящий Claude Haiku
 import os
 import sys
 import unittest

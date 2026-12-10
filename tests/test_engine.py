@@ -1,5 +1,7 @@
 """Движок: кубы, генератор поля, команды мастера, черновик, блок <!--engine--> в ответе.
 Run: python -m unittest discover -s tests -v"""
+import os as _os
+_os.environ.setdefault("DND_HELPER_LLM", "local")   # тесты не ходят в настоящий Claude Haiku
 import json
 import os
 import random
