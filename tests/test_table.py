@@ -376,7 +376,7 @@ class Table(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, ("published", ""))
         for client in self.clients:
             await client.wait(lambda e, d: e == "msg" and d.get("text") == "SYNTH_AUTOGM")
-        self.assertEqual((self.root / "calls.txt").read_text().splitlines(), ["sonnet"])
+        self.assertEqual((self.root / "calls.txt").read_text().splitlines(), ["claude-opus-5-5"])
         self.assertEqual(launch.call_count, 1)
         with game.lock:
             self.assertEqual(game.engine().find("EnemyA")["hp"], 21)
@@ -399,7 +399,7 @@ class Table(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(snapshot["phase"], "gm")
         self.assertFalse(snapshot["autogm_running"])
         game.notify_host.assert_called_with("мастер-бот не ответил: истёк таймаут")
-        self.assertEqual((self.root / "calls.txt").read_text().splitlines(), ["opus"])
+        self.assertEqual((self.root / "calls.txt").read_text().splitlines(), ["claude-opus-5-5"])
         await self.ok(self.host, "gm", text="SYNTH_MANUAL_FALLBACK")
 
     async def test_autogm_retries_missing_reply_only_once(self):
@@ -418,7 +418,7 @@ class Table(unittest.IsolatedAsyncioTestCase):
         await self.turn()
         await self.host.wait(lambda e, d: e == "state" and
                              "reply.md не появился" in ((d.get("host") or {}).get("gm_error") or ""))
-        self.assertEqual((self.root / "calls.txt").read_text().splitlines(), ["sonnet", "sonnet"])
+        self.assertEqual((self.root / "calls.txt").read_text().splitlines(), ["claude-opus-5-5", "claude-opus-5-5"])
         self.assertEqual(game.state["phase"], "gm")
 
     async def test_autogm_off_blocks_auto_and_button(self):
@@ -688,3 +688,33 @@ def test_hero_stub_from_form(tmp_path, monkeypatch):
     assert "нет HP" in "\n".join(game.hero_sheet_lines())
     party["members"][0]["bars"] = [{"label": "HP", "cur": 10, "max": 10}]
     assert game.hero_sheet_lines() == []
+
+
+def test_level_command_survives_merge():
+    from dndapp import game
+    from dndapp.engine import board as eb
+    current = {"members": [{"name": "Тока", "text": "Ур. 1 · человек", "bars": [{"label": "HP", "cur": 8, "max": 8}],
+                            "sheet": {"stats": [["ТЕЛ", 14]], "kv": [["Кость хитов", "d10"]]}}]}
+    import copy
+    staged = copy.deepcopy(current)
+    e = eb.Engine(eb.new_board(), staged)
+    e.run("level Тока 5")
+    out = game._merge_party(current, staged)
+    m = out["members"][0]
+    assert m["text"].startswith("Ур. 5") and m["bars"][0]["max"] == 10 + 4 * 6 + 5 * 2
+    assert "_sheet_touched" not in m
+
+
+def test_start_level_raises_heroes(monkeypatch):
+    from dndapp import game
+    party = {"members": [{"name": "Алгебра Пацци", "text": "Ур. 1 · нефилим", "bars": [{"label": "HP", "cur": 10, "max": 10}],
+                          "sheet": {"stats": [["ТЕЛ", 12]], "kv": [["Кость хитов", "d10"]]}}]}
+    monkeypatch.setattr(game, "load_party", lambda: party)
+    monkeypatch.setattr(game, "campaign_meta", lambda: {"start_level": 12})
+    for name in ("_write_party", "send_all", "notify_host"):
+        monkeypatch.setattr(game, name, lambda *a, **k: None)
+    monkeypatch.setattr(game, "public_party", lambda: {})
+    assert game.apply_start_level() == ["Алгебра Пацци"]
+    m = party["members"][0]
+    assert m["text"].startswith("Ур. 12") and m["bars"][0]["max"] == 10 + 11 * 6 + 12
+    assert game.apply_start_level() == []

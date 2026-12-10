@@ -48,6 +48,13 @@ def retry(d, token, me):
 def settings(d, token, me):
     if not me.get("host"):
         raise game.ApiError("Только для хоста", 403)
+    if isinstance(d.get("extra_link"), str):
+        game.config["extra_link"] = d["extra_link"].strip()[:200]
+    if d.get("autogm_model") in ("opus", "sonnet"):
+        game.config["autogm_model"] = d["autogm_model"]
+    if d.get("autogm_effort") in ("low", "medium", "high"):
+        game.config["autogm_effort"] = d["autogm_effort"]
+        game.autogm.EFFORT = d["autogm_effort"]
     if d.get("mode") in ("manual", "api"):
         game.config["mode"] = d["mode"]
     if d.get("api_key"):
@@ -60,10 +67,18 @@ def settings(d, token, me):
         game.config["system"] = game.clean(d["system"], 20000)
     if isinstance(d.get("campaign_text"), str):
         game.write_text(game.os.path.join(game.cdir(), "campaign.md"), d["campaign_text"][:100000])
-    if isinstance(d.get("campaign_folder"), str):
+    if isinstance(d.get("campaign_folder"), str) or "start_level" in d:
         meta = game.campaign_meta()
-        meta["folder"] = d["campaign_folder"].strip()[:500]
+        if isinstance(d.get("campaign_folder"), str):
+            meta["folder"] = d["campaign_folder"].strip()[:500]
+        if "start_level" in d:
+            try:
+                meta["start_level"] = max(1, min(20, int(d["start_level"] or 1)))
+            except (TypeError, ValueError):
+                raise game.ApiError("Стартовый уровень — число от 1 до 20")
         game.write_json(game.os.path.join(game.cdir(), "campaign.json"), meta)
+        if "start_level" in d:
+            game.apply_start_level()
     game.save_config()
     game.write_turn_file()
     game.broadcast_state()
@@ -179,7 +194,15 @@ def campaign_delete(d, token, me):
     return {"ok": True}
 
 
+def firewall(d, token, me):
+    """Открыть порт игры в брандмауэре Windows (Windows сама спросит права администратора)."""
+    if not me.get("host"):
+        raise game.ApiError("Только для хоста", 403)
+    return game.open_firewall()
+
+
 ROUTES = {
+    "firewall": firewall,
     "autogm_run": autogm_run,
     "force": force,
     "retry": retry,

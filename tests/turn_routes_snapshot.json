@@ -13,7 +13,7 @@
     {
       "path": "join",
       "token": "",
-      "result": "1848b0116e71c4b455d67970fcead65c4b137976dacbc7f56daba5a2df48c31a",
+      "result": "b5e93c0de1615bccf57f64f09f5ea762a73e85633a883a7591db54d26c7e6fbb",
       "state": "cbb9d3390980f42540da9385b95ac00703017804fe56ecf1e13209f8a4cd1fc7",
       "players": "bf0dda32dd3b67b8def2d5a58886078577b13828e9c96f4e41af2ad7c4184e1c",
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
@@ -199,9 +199,9 @@
       "state": "36c46c77e0774c3d8c25b2d672e98dc7d4c2b47ab54e6f00ef3f5e890c189cdb",
       "players": "f8369406dbdf12e911ee5fe40b0aac0f39a12335fd6b8c7c2da06a536f724adf",
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-      "events": "b49096fe15e939dbf8aac6d371a1b563c08eaf006cb2ad1cf28e6df4d5864bb3",
+      "events": "8111d155ae902d1151f884bd2b14f9276e6ff6c8b51cd19f11ba28e8e2c9106b",
       "files": {
-        "turn.md": "5f7d26fb0bef2331213206e3f6fc76670efb09ca69d3a3c4c08e4a51f6c603c6"
+        "turn.md": "495b2da34fe4120afec6b328e659265bee9fb5e0cf6c22035dcd2539a773e3b1"
       }
     },
     {
@@ -213,7 +213,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "5f7d26fb0bef2331213206e3f6fc76670efb09ca69d3a3c4c08e4a51f6c603c6"
+        "turn.md": "495b2da34fe4120afec6b328e659265bee9fb5e0cf6c22035dcd2539a773e3b1"
       }
     },
     {
@@ -225,7 +225,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "5f7d26fb0bef2331213206e3f6fc76670efb09ca69d3a3c4c08e4a51f6c603c6"
+        "turn.md": "495b2da34fe4120afec6b328e659265bee9fb5e0cf6c22035dcd2539a773e3b1"
       }
     },
     {
@@ -237,7 +237,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "5f7d26fb0bef2331213206e3f6fc76670efb09ca69d3a3c4c08e4a51f6c603c6"
+        "turn.md": "495b2da34fe4120afec6b328e659265bee9fb5e0cf6c22035dcd2539a773e3b1"
       }
     },
     {
@@ -249,7 +249,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "851e062ac2eb8cad32b946a87947071570e8e35ce20428c36ea9849d4c8d5c95",
       "files": {
-        "turn.md": "5f7d26fb0bef2331213206e3f6fc76670efb09ca69d3a3c4c08e4a51f6c603c6"
+        "turn.md": "495b2da34fe4120afec6b328e659265bee9fb5e0cf6c22035dcd2539a773e3b1"
       }
     },
     {
@@ -261,7 +261,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "52f72ac97eb6a25c0fc7e6f2d576a8a2af2dbb901a855677389886d64ea0975a",
       "files": {
-        "turn.md": "5f7d26fb0bef2331213206e3f6fc76670efb09ca69d3a3c4c08e4a51f6c603c6"
+        "turn.md": "495b2da34fe4120afec6b328e659265bee9fb5e0cf6c22035dcd2539a773e3b1"
       }
     },
     {
@@ -273,7 +273,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "5f7d26fb0bef2331213206e3f6fc76670efb09ca69d3a3c4c08e4a51f6c603c6"
+        "turn.md": "495b2da34fe4120afec6b328e659265bee9fb5e0cf6c22035dcd2539a773e3b1"
       }
     },
     {
@@ -285,7 +285,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "80dd8096435d5c42faec264a96667aa993d24b78db83d7ef27f52646f3523e1c",
       "files": {
-        "turn.md": "5f7d26fb0bef2331213206e3f6fc76670efb09ca69d3a3c4c08e4a51f6c603c6"
+        "turn.md": "495b2da34fe4120afec6b328e659265bee9fb5e0cf6c22035dcd2539a773e3b1"
       }
     }
   ],
@@ -339,7 +339,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "ded1685d970fc5b04a8aa35f77a267bfa585b9414d2dca84ff4f9e67cd8759c8",
       "files": {
-        "turn.md": "1f064214fcb1c3362fe4d1331dca02781c4432f3c2e22c843035af143a403d0b"
+        "turn.md": "80573642c8d0f31e8f0c1e6f7da1990e2963a86c9123aa43260b0345232df358"
       }
     },
     {
@@ -351,7 +351,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "1f064214fcb1c3362fe4d1331dca02781c4432f3c2e22c843035af143a403d0b"
+        "turn.md": "80573642c8d0f31e8f0c1e6f7da1990e2963a86c9123aa43260b0345232df358"
       }
     },
     {
@@ -363,7 +363,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "1f064214fcb1c3362fe4d1331dca02781c4432f3c2e22c843035af143a403d0b"
+        "turn.md": "80573642c8d0f31e8f0c1e6f7da1990e2963a86c9123aa43260b0345232df358"
       }
     },
     {
@@ -375,7 +375,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4c4c1b9eec6b2a3afa174cff8c81f6074701d221524f683c082297827ed9a9ae",
       "files": {
-        "turn.md": "1f064214fcb1c3362fe4d1331dca02781c4432f3c2e22c843035af143a403d0b"
+        "turn.md": "80573642c8d0f31e8f0c1e6f7da1990e2963a86c9123aa43260b0345232df358"
       }
     },
     {
@@ -387,7 +387,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "1f064214fcb1c3362fe4d1331dca02781c4432f3c2e22c843035af143a403d0b"
+        "turn.md": "80573642c8d0f31e8f0c1e6f7da1990e2963a86c9123aa43260b0345232df358"
       }
     },
     {
@@ -399,7 +399,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "1f064214fcb1c3362fe4d1331dca02781c4432f3c2e22c843035af143a403d0b"
+        "turn.md": "80573642c8d0f31e8f0c1e6f7da1990e2963a86c9123aa43260b0345232df358"
       }
     },
     {
@@ -411,7 +411,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "1f064214fcb1c3362fe4d1331dca02781c4432f3c2e22c843035af143a403d0b"
+        "turn.md": "80573642c8d0f31e8f0c1e6f7da1990e2963a86c9123aa43260b0345232df358"
       }
     },
     {
@@ -423,7 +423,7 @@
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "events": "209a8dbca27d338eb14e6d213a87400598e9fe25679161d58ae423166ff3a3fc",
       "files": {
-        "turn.md": "1f064214fcb1c3362fe4d1331dca02781c4432f3c2e22c843035af143a403d0b"
+        "turn.md": "80573642c8d0f31e8f0c1e6f7da1990e2963a86c9123aa43260b0345232df358"
       }
     }
   ],
@@ -431,7 +431,7 @@
     {
       "path": "form_get",
       "token": "guest",
-      "result": "739913eac6771cb8126bb8bb352b57996d1f2b8207f28cc7c1309a9252b8ba7e",
+      "result": "51a1625cea08fc4a2ad3f98a6e528d8459ac81696fc01bdfeb3827dbc67dc010",
       "state": "06a492c659f51e54e2029e857f9d247b3703d67c7c59f67dc9f3d0a1834d4391",
       "players": "f8369406dbdf12e911ee5fe40b0aac0f39a12335fd6b8c7c2da06a536f724adf",
       "forms": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
@@ -444,10 +444,10 @@
       "result": "47169cec23fef1226a9e631465b2a3fef2e0141eb7eb95d6f3e316c2df4eaadd",
       "state": "06a492c659f51e54e2029e857f9d247b3703d67c7c59f67dc9f3d0a1834d4391",
       "players": "f8369406dbdf12e911ee5fe40b0aac0f39a12335fd6b8c7c2da06a536f724adf",
-      "forms": "4f7ce7144d9b3e774a62014d45c7dd36a3ab4c203ab9fd1c42396877a886e1b8",
-      "events": "eb2d4a17f987b4244d4bd6f7e09f85ef839e2744833a195b5556e682e3904318",
+      "forms": "a24d2cb915aef4f7ffdc82e8342f1e3c2d537db067da176151473820619eb92d",
+      "events": "15ed19140fe8ad50415b9e2ccb5c9f67953c2b5fef529f045a5546b5b597e563",
       "files": {
-        "turn.md": "6faf4d1e2a4a8b868bc4797cfee784df5cac3b83c246bab1aa1529a7fbd1fa8b",
+        "turn.md": "a32097e46624623ae10557bbabea8a611ea38ce6904086ecc1300b4dd577275b",
         "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a"
       }
     },
@@ -456,41 +456,41 @@
       "token": "guest",
       "result": "47169cec23fef1226a9e631465b2a3fef2e0141eb7eb95d6f3e316c2df4eaadd",
       "state": "06a492c659f51e54e2029e857f9d247b3703d67c7c59f67dc9f3d0a1834d4391",
-      "players": "f8369406dbdf12e911ee5fe40b0aac0f39a12335fd6b8c7c2da06a536f724adf",
-      "forms": "a7217acc5348a747a9d9a055eacff278a9af89de03bfd869ca0cfbff9d44ba8a",
-      "events": "bcd614cca11d3ec456d1fe8ad17ef133f28d634e47c28b16e754fa1bdea017ea",
+      "players": "e1f77b5c2ec1f71c21c033812e865118198b10698b6d4e6343fd7417c5135bfa",
+      "forms": "773a076dc11b11cdb1d4d63abde39ba467394dc4abe78925b12f39b8667cc0ff",
+      "events": "8f564a3912b2fd566882cc9f54457bd8e18646251861a3eb9750f8c2a9eee82d",
       "files": {
-        "turn.md": "d80f9b0e71d4b611a458d904d1708e28161296f161bb24adf9054036671ceefb",
-        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a",
-        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395"
+        "turn.md": "cc4a736994ec3ba9979857caba32a120be1baddbb452c27d874632a10e719f03",
+        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395",
+        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a"
       }
     },
     {
       "path": "form_get",
       "token": "guest",
-      "result": "e66670f5d515352f734c8dc07152a6449cf6b9850d21de7701d11d3881f8fb60",
+      "result": "97f5594870450d4b2f111ea97387f1dafa68721914450d7228b04d26029bb4bd",
       "state": "06a492c659f51e54e2029e857f9d247b3703d67c7c59f67dc9f3d0a1834d4391",
-      "players": "f8369406dbdf12e911ee5fe40b0aac0f39a12335fd6b8c7c2da06a536f724adf",
-      "forms": "a7217acc5348a747a9d9a055eacff278a9af89de03bfd869ca0cfbff9d44ba8a",
+      "players": "e1f77b5c2ec1f71c21c033812e865118198b10698b6d4e6343fd7417c5135bfa",
+      "forms": "773a076dc11b11cdb1d4d63abde39ba467394dc4abe78925b12f39b8667cc0ff",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "d80f9b0e71d4b611a458d904d1708e28161296f161bb24adf9054036671ceefb",
-        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a",
-        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395"
+        "turn.md": "cc4a736994ec3ba9979857caba32a120be1baddbb452c27d874632a10e719f03",
+        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395",
+        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a"
       }
     },
     {
       "path": "form_get",
       "token": "other",
-      "result": "2656a346f699d0c52701c98c53e68c03a3768a718d1e2fcdf7185ab149cb2161",
+      "result": "0dcf00f5f1430a9c6f26de4ef67759300c95dc1a502e9eed7fee43ced44ef2b2",
       "state": "06a492c659f51e54e2029e857f9d247b3703d67c7c59f67dc9f3d0a1834d4391",
-      "players": "f8369406dbdf12e911ee5fe40b0aac0f39a12335fd6b8c7c2da06a536f724adf",
-      "forms": "a7217acc5348a747a9d9a055eacff278a9af89de03bfd869ca0cfbff9d44ba8a",
+      "players": "e1f77b5c2ec1f71c21c033812e865118198b10698b6d4e6343fd7417c5135bfa",
+      "forms": "773a076dc11b11cdb1d4d63abde39ba467394dc4abe78925b12f39b8667cc0ff",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "d80f9b0e71d4b611a458d904d1708e28161296f161bb24adf9054036671ceefb",
-        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a",
-        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395"
+        "turn.md": "cc4a736994ec3ba9979857caba32a120be1baddbb452c27d874632a10e719f03",
+        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395",
+        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a"
       }
     },
     {
@@ -498,13 +498,13 @@
       "token": "invalid",
       "result": "8023aeb83ebe98f4a81364d145a706e6558bf288b6336737353a56d5ae5054fa",
       "state": "06a492c659f51e54e2029e857f9d247b3703d67c7c59f67dc9f3d0a1834d4391",
-      "players": "f8369406dbdf12e911ee5fe40b0aac0f39a12335fd6b8c7c2da06a536f724adf",
-      "forms": "a7217acc5348a747a9d9a055eacff278a9af89de03bfd869ca0cfbff9d44ba8a",
+      "players": "e1f77b5c2ec1f71c21c033812e865118198b10698b6d4e6343fd7417c5135bfa",
+      "forms": "773a076dc11b11cdb1d4d63abde39ba467394dc4abe78925b12f39b8667cc0ff",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "d80f9b0e71d4b611a458d904d1708e28161296f161bb24adf9054036671ceefb",
-        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a",
-        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395"
+        "turn.md": "cc4a736994ec3ba9979857caba32a120be1baddbb452c27d874632a10e719f03",
+        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395",
+        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a"
       }
     },
     {
@@ -512,13 +512,13 @@
       "token": "invalid",
       "result": "8023aeb83ebe98f4a81364d145a706e6558bf288b6336737353a56d5ae5054fa",
       "state": "06a492c659f51e54e2029e857f9d247b3703d67c7c59f67dc9f3d0a1834d4391",
-      "players": "f8369406dbdf12e911ee5fe40b0aac0f39a12335fd6b8c7c2da06a536f724adf",
-      "forms": "a7217acc5348a747a9d9a055eacff278a9af89de03bfd869ca0cfbff9d44ba8a",
+      "players": "e1f77b5c2ec1f71c21c033812e865118198b10698b6d4e6343fd7417c5135bfa",
+      "forms": "773a076dc11b11cdb1d4d63abde39ba467394dc4abe78925b12f39b8667cc0ff",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "d80f9b0e71d4b611a458d904d1708e28161296f161bb24adf9054036671ceefb",
-        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a",
-        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395"
+        "turn.md": "cc4a736994ec3ba9979857caba32a120be1baddbb452c27d874632a10e719f03",
+        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395",
+        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a"
       }
     },
     {
@@ -526,13 +526,13 @@
       "token": "other",
       "result": "774fe230c568025f0a4fd5f4f359dd8e74912de41f3fa94ba7eed794a58543aa",
       "state": "06a492c659f51e54e2029e857f9d247b3703d67c7c59f67dc9f3d0a1834d4391",
-      "players": "f8369406dbdf12e911ee5fe40b0aac0f39a12335fd6b8c7c2da06a536f724adf",
-      "forms": "a7217acc5348a747a9d9a055eacff278a9af89de03bfd869ca0cfbff9d44ba8a",
+      "players": "e1f77b5c2ec1f71c21c033812e865118198b10698b6d4e6343fd7417c5135bfa",
+      "forms": "773a076dc11b11cdb1d4d63abde39ba467394dc4abe78925b12f39b8667cc0ff",
       "events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "files": {
-        "turn.md": "d80f9b0e71d4b611a458d904d1708e28161296f161bb24adf9054036671ceefb",
-        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a",
-        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395"
+        "turn.md": "cc4a736994ec3ba9979857caba32a120be1baddbb452c27d874632a10e719f03",
+        "campaigns/Synthetic/анкеты/RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.md": "cf548ff03ee6a6a3149a5897c2c35622f2f3ad1070dae2b9980cead59c0b2395",
+        "campaigns/Synthetic/анкеты/Hero (Guest).md": "0236e93e8101bb7d5b1dc4fd9aebcf4928350b1e7a7cb957d7c97c003b0a455a"
       }
     }
   ],

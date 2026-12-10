@@ -424,6 +424,7 @@ header,#composer{flex-shrink:0}
   #composer{padding:8px 10px}
 }
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--gold);font-weight:600}
+.spk{color:#e9c87a;font-weight:700}
 </style>
 </head>
 <body>
@@ -492,6 +493,7 @@ header,#composer{flex-shrink:0}
     <button id="delcamp" title="Удалить мир насовсем: папку и всю историю. Текущий мир удалить нельзя — сначала переключись.">🗑 Удалить мир…</button>
     <label><small>Папка мира, если она лежит не в campaigns (иначе оставьте пустым)</small><input id="campfolder" placeholder="пусто — мир лежит в папке самой кампании"></label>
     <label><small>Описание кампании для мастера (правила, персонажи, папка игры)</small><textarea id="camptext" rows="6"></textarea></label>
+    <label><small>Стартовый уровень героев (новые герои из анкет сразу этого уровня; кто ниже — поднимутся)</small><input id="startlvl" type="number" min="1" max="20" value="1" style="width:80px"></label>
     <button id="savecamp">Сохранить кампанию</button>
     <fieldset id="worldgencontrols" hidden>
       <legend>Карта мира</legend>
@@ -510,8 +512,8 @@ header,#composer{flex-shrink:0}
     <button id="force">Передать ход мастеру, не дожидаясь всех</button>
     <div id="err"></div>
     <div class="row" id="autogmcontrols" style="display:none">
-      <button id="autogmSonnet">🤖 Мастер</button>
-      <button id="autogmOpus">🤖 Opus</button>
+      <button id="autogmOpus" title="Запустить ход сейчас на Opus 5.5 (серая — мастер уже пишет)">🤖 Opus 5.5</button>
+      <button id="autogmSonnet" title="Запустить ход сейчас на Sonnet 5.5 (серая — мастер уже пишет)">🤖 Sonnet 5.5</button>
     </div>
     <button id="retry" style="display:none">Повторить запрос к API</button>
     <button id="rollback" style="display:none" title="Вернуть поле, HP, журнал и чат к моменту, когда ход ушёл мастеру. Заявки игроков останутся.">⏪ Откатить ход</button>
@@ -519,6 +521,12 @@ header,#composer{flex-shrink:0}
     <textarea id="gmtext" rows="5" placeholder="Вставьте сюда ответ Claude (или вступление) — он появится в общем чате."></textarea>
     <button id="gmsend" class="primary">Отправить в чат от мастера</button>
     <h2>Настройки</h2>
+    <div class="row" style="gap:8px">
+      <label class="grow"><small>Кто ведёт игру (автомастер)</small>
+        <select id="gmmodel"><option value="opus">Opus 5.5</option><option value="sonnet">Sonnet 5.5</option></select></label>
+      <label class="grow"><small>Рассуждения</small>
+        <select id="gmeffort"><option value="low">низкие — быстро</option><option value="medium">средние</option><option value="high">высокие — дольше</option></select></label>
+    </div>
     <label><small>Как связываться с Claude</small>
       <select id="mode"><option value="manual">Через чат с Claude (папка или копирование)</option><option value="api">Автоматически через API-ключ</option></select></label>
     <label><small id="keylbl">API-ключ Anthropic</small><input id="apikey" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
@@ -526,8 +534,14 @@ header,#composer{flex-shrink:0}
     <label><small>Общие правила для мастера (для API и «Скопировать с правилами»)</small><textarea id="system" rows="5"></textarea></label>
     <div class="row"><button id="savecfg">Сохранить настройки</button><button id="reset">Очистить чат кампании</button></div>
     <h2>Ссылки для игроков</h2>
-    <small>Первая — домашняя сеть (Wi-Fi). Нажмите, чтобы скопировать.</small>
+    <small>Нажми на ссылку — скопируется. «Приглашение» — готовый текст для Discord/Telegram.</small>
     <div id="links" style="display:flex;flex-direction:column;gap:6px"></div>
+    <button id="invite">📨 Скопировать приглашение</button>
+    <label><small>Свой внешний адрес (портхол, проброс порта и т.п.) — появится первой ссылкой</small>
+      <div class="row"><input id="extralink" placeholder="например 1.2.3.4:8765 или xyz.portal.gg"><button id="saveextra">Сохранить</button></div></label>
+    <div id="fwbox" style="display:none;flex-direction:column;gap:6px"><small id="fwtxt"></small><button id="fwbtn">🛡 Разрешить друзьям подключаться (брандмауэр)</button></div>
+    <h2 id="reclaimh" style="display:none">Просятся вернуться</h2>
+    <div id="reclaims" style="display:flex;flex-direction:column;gap:6px"></div>
   </aside>
 </main>
 <div id="login"><form id="loginf">
@@ -535,6 +549,8 @@ header,#composer{flex-shrink:0}
   <label>Ваше имя<input id="lname" maxlength="30" required></label>
   <label>Имя персонажа<input id="lchar" maxlength="40"></label>
   <button class="primary">Войти в игру</button>
+  <div id="reclaimbox" style="display:none;flex-direction:column;gap:6px"><small id="reclaimtxt"></small><button type="button" id="reclaimbtn">🔑 Это я — вернуть моего героя</button></div>
+  <small id="netcheck" style="opacity:.8"></small>
 </form></div>
 <div id="toast"></div>
 <div id="modal"><div class="box" role="dialog" aria-modal="true" aria-labelledby="mtitle2"><div class="mh"><b id="mtitle2"></b><button id="mclose" aria-label="Закрыть окно">✕</button></div><div id="mbody"></div></div></div>
@@ -576,14 +592,40 @@ async function join(data){
   const j=await api('join',{...data,host_key:hostKey});
   token=j.token;localStorage.setItem('dnd_token',token);$('login').style.display='none';connect();
 }
-$('loginf').onsubmit=e=>{e.preventDefault();token='';join({name:$('lname').value,char:$('lchar').value}).catch(()=>{})};
+$('loginf').onsubmit=async e=>{e.preventDefault();token='';$('reclaimbox').style.display='none';
+  const data={name:$('lname').value,char:$('lchar').value};
+  const r=await apiRaw('join',{...data,host_key:hostKey});
+  if(r.status===200){token=r.j.token;localStorage.setItem('dnd_token',token);$('login').style.display='none';connect();return}
+  if(r.status===409&&r.j.reclaim){$('reclaimtxt').textContent=r.j.error;$('reclaimbox').style.display='flex';return}
+  toast(r.j.error||'Ошибка входа')};
+// Вернуться к своему герою с другого браузера/компа: хост подтверждает у себя в панели.
+$('reclaimbtn').onclick=async()=>{const b=$('reclaimbtn');b.disabled=true;
+  const r=await apiRaw('reclaim',{name:$('lname').value});
+  if(r.status!==200){toast(r.j.error||'Ошибка');b.disabled=false;return}
+  $('reclaimtxt').textContent='Ждём, пока хост разрешит…';const id=r.j.id;
+  const tick=async()=>{const q=await apiRaw('reclaim_status',{id});
+    if(q.j.status==='ok'){token=q.j.token;localStorage.setItem('dnd_token',token);$('login').style.display='none';$('reclaimbox').style.display='none';b.disabled=false;connect();return}
+    if(q.j.status==='no'||q.j.status==='gone'){$('reclaimtxt').textContent='Хост не разрешил. Спроси его или войди под другим именем.';b.disabled=false;return}
+    setTimeout(tick,2000)};tick()};
+// Проверка связи на экране входа: сервер отвечает? живое соединение (WebSocket) проходит?
+(function netCheck(){const el=$('netcheck');if(!el)return;const t0=performance.now();
+  fetch('/version',{cache:'no-store'}).then(r=>r.json()).then(()=>{const ms=Math.round(performance.now()-t0);
+    let done=false;const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?token=check');
+    const fin=ok=>{if(done)return;done=true;try{ws.close()}catch(e){}
+      el.textContent=ok?`✅ Сервер на связи (${ms} мс), живое соединение работает.`
+        :`⚠ Сервер отвечает (${ms} мс), но живое соединение (WebSocket) не проходит — игра будет выкидывать. Попробуй другой браузер, выключи VPN-расширения/прокси в браузере или антивирусную «защиту веба».`};
+    ws.onclose=ev=>fin(ev.code===4001);ws.onerror=()=>fin(false);setTimeout(()=>fin(false),5000)})
+  .catch(()=>{el.textContent='❌ Сервер не отвечает — проверь Radmin (включён, в нашей сети) или Porthole (ты в лобби хоста).'})})();
 
 // Связь с сервером — WebSocket. Кадр: "<seq> <событие>\n<json>".
 // После обрыва переподключаемся с since=<последний seq>: сервер присылает только пропущенное.
 let lastSeq=0, wsEpoch='', wsRetry=0, wsTimer=null;
 const EV={
-  init:e=>{const d=JSON.parse(e.data);const prevCamp=S&&S.campaign;S=d.state;if(prevCamp!==S.campaign){notesReset();if($('notes').style.display==='flex')loadNotes()}$('log').innerHTML='';live=false;d.messages.forEach(m=>addMsg(m));live=true;olderBtn(d.more||0);campShown=null;if(d.state.reveal)revSeen[d.state.reveal.mid]=d.state.reveal.n;render(d.state);if(tab)showTab(tab);renderParty(d.party);if(window.boardIn)boardIn(d.board)},
-  party:e=>partyIn(JSON.parse(e.data)),
+  rollshow:e=>{try{window.rollShown&&rollShown(JSON.parse(e.data).k)}catch(err){}},
+  init:e=>{const d=JSON.parse(e.data);const prevCamp=S&&S.campaign;S=d.state;if(prevCamp!==S.campaign){notesReset();if($('notes').style.display==='flex')loadNotes()}$('log').innerHTML='';live=false;d.messages.forEach(m=>addMsg(m));live=true;olderBtn(d.more||0);campShown=null;if(d.state.reveal)revSeen[d.state.reveal.mid]=d.state.reveal.n;render(d.state);if(tab)showTab(tab);renderParty(d.party);if(window.boardIn)boardIn(d.board);
+    if(window.d20Restore){const g=[...d.messages].reverse().find(m=>m.kind==='gm');if(g)setTimeout(()=>d20Restore(g.text),300)}},
+  party:e=>{partyIn(JSON.parse(e.data));
+    if(tab==='#journal'&&$('view').contentWindow){clearTimeout(window._jrT);window._jrT=setTimeout(()=>{try{$('view').contentWindow.postMessage({type:'dnd-journal'},location.origin)}catch(err){}},600)}},
   notes:e=>notesIn(JSON.parse(e.data)),
   journal:e=>{if(tab==='#journal'&&$('view').contentWindow){
     $('view').contentWindow.postMessage({type:'dnd-journal',...JSON.parse(e.data)},location.origin);
@@ -635,7 +677,7 @@ function olderBtn(n){
       log.scrollTop=top+(log.scrollHeight-h);olderBtn(j.more||0)}).catch(()=>{b.disabled=false})};
   $('log').prepend(b)}
 function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
-function md(s){return esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(«"])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>')
+function md(s){return esc(s).replace(/^(?:&gt;\s*)?([А-ЯЁA-Z][А-Яа-яЁёA-Za-z\- ]{0,28}):\s+(?=\S)/gm,(m0,n)=>/^(Время|День|Ход|Итог|Урон|Цель|Место|Погода|Итого|Примечание|Важно|Внимание|Награда|Добыча|Результат|Бросок|Проверка|Спасбросок|Атака|Состояние|Сцена|Вне игры)$/i.test(n.trim())?m0:'<b class="spk">'+n+':</b> ').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(«"])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>')
   .replace(/^[ \t]*\[\[(?:fx|vote):[^\]\n]*\]\][ \t]*\n?/gm,'').replace(/\[\[(?:fx|vote):[^\]\n]*\]\]/g,'')
   .replace(/^(🎲[^\n]*)\n?/gm,(m,l)=>'<span class="dice'+diceCls(l)+'">'+l+'</span>')
   .replace(/\[\[img:\s*([^\]\n]+?)\s*\]\]/g,(m,p)=>{const u='/world/'+p.split('/').map(encodeURIComponent).join('/');return '<a href="'+u+'" target="_blank"><img src="'+u+'" alt="" loading="lazy" onerror="this.parentNode.remove()" onload="if(this.naturalWidth<4)this.parentNode.remove()"></a>'})
@@ -906,9 +948,15 @@ function render(s){
     const sel=$('camp'),names=h.campaigns.includes(s.campaign)?h.campaigns:[s.campaign,...h.campaigns];
     if(sel.options.length!==names.length||campShown!==s.campaign){sel.innerHTML='';names.forEach(n=>{const o=document.createElement('option');o.value=o.textContent=n;sel.appendChild(o)})}
     sel.value=s.campaign;
-    if(campShown!==s.campaign){$('camptext').value=h.campaign_text;$('campfolder').value=h.campaign_folder;campShown=s.campaign}
-    const lk=$('links');if(lk.childElementCount!==h.links.length){lk.innerHTML='';h.links.forEach(u=>{const b=document.createElement('button');b.textContent=u;b.onclick=()=>copy(u);lk.appendChild(b)})}
-    if(!cfgLoaded){$('mode').value=h.mode;$('model').value=h.model;$('system').value=h.system;cfgLoaded=true}
+    if(campShown!==s.campaign){$('camptext').value=h.campaign_text;$('campfolder').value=h.campaign_folder;$('startlvl').value=h.start_level||1;campShown=s.campaign}
+    const lk=$('links');const sig=JSON.stringify(h.links);if(lk.dataset.sig!==sig){lk.dataset.sig=sig;lk.innerHTML='';h.links.forEach(x=>{const u=typeof x==='string'?x:x.url,k=typeof x==='string'?'':x.kind;const b=document.createElement('button');b.innerHTML='<small style="opacity:.7">'+esc(k)+'</small><br>'+esc(u);b.onclick=()=>copy(u);lk.appendChild(b)})}
+    window._links=h.links;if(document.activeElement!==$('extralink'))$('extralink').value=h.extra_link||'';
+    $('fwbox').style.display=h.firewall==='closed'?'flex':'none';$('fwtxt').textContent='Брандмауэр Windows может не пускать друзей: правило для игры не найдено.';
+    const rc=$('reclaims');const rsig=JSON.stringify(h.reclaims||[]);if(rc.dataset.sig!==rsig){rc.dataset.sig=rsig;rc.innerHTML='';$('reclaimh').style.display=(h.reclaims||[]).length?'':'none';
+      (h.reclaims||[]).forEach(q=>{const row=document.createElement('div');row.className='row';row.innerHTML='<span style="flex:1">🔑 '+esc(q.name)+' хочет вернуться к герою</span>';
+        const y=document.createElement('button');y.textContent='Разрешить';y.onclick=()=>api('reclaim_answer',{id:q.id,ok:true});
+        const n=document.createElement('button');n.textContent='Нет';n.onclick=()=>api('reclaim_answer',{id:q.id,ok:false});row.appendChild(y);row.appendChild(n);rc.appendChild(row)})}
+    if(!cfgLoaded){$('gmmodel').value=h.autogm_model||'opus';$('gmeffort').value=h.autogm_effort||'low';$('mode').value=h.mode;$('model').value=h.model;$('system').value=h.system;cfgLoaded=true}
   }
 }
 async function copy(text){
@@ -1067,7 +1115,11 @@ $('quick').classList.toggle('off',!PREF.quick);
  addEventListener('pointerup',()=>{dx=null});
  q.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true)});
 // ---- кубики в ответах: крит и единица
-function diceCh(l){const m=/d20:\s*([^·\n]*)/.exec(l);if(!m)return null;const p=m[1];const a=/→\s*(\d+)/.exec(p);const n=a?+a[1]:+((/(\d+)/.exec(p)||[])[1]||0);return n}
+function diceCh(l){
+  // «d20: 13 · …» (движок) или «1d20+4 = 13 + 4 = 17» (бросок проверки) → натуральное значение кубика
+  let m=/d20:\s*([^·\n]*)/.exec(l);
+  if(!m)m=/\b\d*d20(?:k[hl]\d)?(?:\s*[+-]\s*\d+)*\s*=\s*([^\n·]*)/i.exec(l);
+  if(!m)return null;const p=m[1];const a=/→\s*(\d+)/.exec(p);const n=a?+a[1]:+((/(\d+)/.exec(p)||[])[1]||0);return n}
 function diceCls(l){const n=diceCh(l);return n===20||/КРИТ/.test(l)?' crit':n===1?' fum':''}
 // ---- эффекты на экране
 let audio=null;function au(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();return audio}catch(e){return null}}
@@ -1088,7 +1140,7 @@ function bellToll(n){const a=au();if(!a)return;if(a.state==='suspended')a.resume
   if(PREF.fx){shake()}}
 function fightBanner(){if(!PREF.fx)return;flash('#5a0d12');shake();banner('fight','⚔ БОЙ!','инициатива');tone(70,.5,'sawtooth',.18);tone(55,.7,'sawtooth',.15,.25)}
 function msgFx(t){if(!PREF.fx)return;let q=[];
-  t.split('\n').forEach(l=>{if(!/🎲/.test(l))return;const n=diceCh(l);if(n===20)q.push('crit');else if(n===1)q.push('fum')});
+  t.split('\n').forEach(l=>{if(!/🎲/.test(l))return;if(window.d20Hero&&d20Hero(l))return;const n=diceCh(l);if(n===20)q.push('crit');else if(n===1)q.push('fum')});
   (t.match(/\[\[fx:\s*(\w+)\s*\]\]/g)||[]).forEach(x=>q.push(/fx:\s*(\w+)/.exec(x)[1]));
   q=[...new Set(q)].slice(0,3);
   q.forEach((k,i)=>setTimeout(()=>{
@@ -1281,17 +1333,36 @@ function recapCheck(p){const r=p&&p.recap;if(!r||!r.text||!S)return;let h=0;for(
   if(seen!==String(h)){try{localStorage.setItem(key,String(h))}catch(e){}setTimeout(()=>afterSplash(()=>showRecap(p),300),900)}}
 
 // ===== 7. лист персонажа
-function showSheet(m){const sh=m.sheet;if(!sh)return;modal(m.name,b=>{
-  if(sh.who)b.appendChild(el('p','who2',sh.who));
+// Лист героя. Мастер пишет sheet руками и иногда «не в том формате» — показываем что угодно, но не падаем.
+function sheetPairs(x){if(!x)return [];
+  if(Array.isArray(x))return x.map(i=>Array.isArray(i)?[String(i[0]??''),i.length>2?i.slice(1).join(' '):i[1]]
+    :(i&&typeof i==='object')?Object.entries(i)[0]||['','']
+    :(String(i).match(/^\s*([^:=\d]+?)\s*[:=]?\s*(-?\d+.*)$/)||[null,String(i),''] ).slice(1));
+  if(typeof x==='object')return Object.entries(x);
+  return String(x).split(/[,;\n]/).map(t=>t.trim()).filter(Boolean).map(t=>(t.match(/^(.+?)\s*[:=]?\s*(-?\d+.*)$/)||[null,t,'']).slice(1))}
+function sheetList(x){if(!x)return [];if(Array.isArray(x))return x.map(i=>typeof i==='string'?i:Array.isArray(i)?i.join(' — '):JSON.stringify(i));
+  if(typeof x==='object')return Object.entries(x).map(([k,v])=>k+': '+(Array.isArray(v)?v.join(', '):v));return String(x).split('\n').filter(Boolean)}
+function showSheet(m){const sh=m.sheet;if(!sh||typeof sh!=='object')return;modal(m.name,b=>{
+  try{
+  if(sh.who)b.appendChild(el('p','who2',String(sh.who)));
   const bars=el('div','sbars');(m.bars||[]).forEach(x=>{bars.appendChild(el('span',null,(x.label||'')+' '+x.cur+(x.max?'/'+x.max:'')))});b.appendChild(bars);
-  if(sh.stats){const g=el('div','stats');sh.stats.forEach(([k,v])=>{const c=el('div','st'+(k===sh.main?' main':''));c.appendChild(el('small',null,k));c.appendChild(el('b',null,String(v)));
-    const mod=Math.floor((v-10)/2);c.appendChild(el('i',null,(mod>=0?'+':'')+mod));g.appendChild(c)});b.appendChild(g)}
-  if(sh.kv){const g=el('div','kv');sh.kv.forEach(([k,v])=>{const c=el('span');c.appendChild(el('small',null,k+' '));c.appendChild(el('b',null,String(v)));g.appendChild(c)});b.appendChild(g)}
-  if(sh.status&&sh.status.length){b.appendChild(el('h4',null,'Состояния и метки'));const u=el('ul');sh.status.forEach(x=>u.appendChild(el('li',null,x)));b.appendChild(u)}
-  if(sh.abil&&sh.abil.length){b.appendChild(el('h4',null,'Способности · цена в мане'));const t=el('div','abil');
-    sh.abil.forEach(([cost,list])=>{const r=el('div','ar2');r.appendChild(el('span','cost',cost));const u=el('ul');(list||[]).forEach(x=>u.appendChild(el('li',null,x)));r.appendChild(u);t.appendChild(r)});b.appendChild(t)}
-  if(sh.gear){b.appendChild(el('h4',null,'Снаряжение'));b.appendChild(el('p',null,sh.gear))}
+  const stats=sheetPairs(sh.stats);
+  if(stats.length){const g=el('div','stats');stats.forEach(([k,v])=>{const c=el('div','st'+(k===sh.main?' main':''));c.appendChild(el('small',null,String(k)));c.appendChild(el('b',null,String(v)));
+    const num=parseInt(v,10);if(!isNaN(num)){const mod=Math.floor((num-10)/2);c.appendChild(el('i',null,(mod>=0?'+':'')+mod))}g.appendChild(c)});b.appendChild(g)}
+  const kv=sheetPairs(sh.kv);
+  if(kv.length){const g=el('div','kv');kv.forEach(([k,v])=>{const c=el('span');c.appendChild(el('small',null,k+' '));c.appendChild(el('b',null,String(v??'')));g.appendChild(c)});b.appendChild(g)}
+  const status=sheetList(sh.status);
+  if(status.length){b.appendChild(el('h4',null,'Состояния и метки'));const u=el('ul');status.forEach(x=>u.appendChild(el('li',null,x)));b.appendChild(u)}
+  if(sh.abil){b.appendChild(el('h4',null,'Способности и приёмы'));const t=el('div','abil');
+    const rows=Array.isArray(sh.abil)?sh.abil:typeof sh.abil==='object'?Object.entries(sh.abil):[['',String(sh.abil)]];
+    rows.forEach(row=>{let cost='',list=row;if(Array.isArray(row)&&row.length===2&&(Array.isArray(row[1])||typeof row[1]==='string')){cost=String(row[0]);list=row[1]}
+      const r=el('div','ar2');r.appendChild(el('span','cost',cost));const u=el('ul');sheetList(Array.isArray(list)?list:[list]).forEach(x=>u.appendChild(el('li',null,x)));r.appendChild(u);t.appendChild(r)});b.appendChild(t)}
+  if(sh.gear){b.appendChild(el('h4',null,'Снаряжение'));b.appendChild(el('p',null,Array.isArray(sh.gear)?sh.gear.join(', '):String(sh.gear)))}
   if(sh.money)b.appendChild(el('p','money','💰 '+sh.money));
+  // всё прочее, что мастер положил в лист, — не прятать
+  const known=['who','stats','kv','status','abil','gear','money','main'];
+  Object.entries(sh).filter(([k])=>!known.includes(k)).forEach(([k,v])=>{b.appendChild(el('h4',null,k));const u=el('ul');sheetList(Array.isArray(v)||typeof v==='object'?v:[v]).forEach(x=>u.appendChild(el('li',null,x)));b.appendChild(u)});
+  }catch(e){b.appendChild(el('pre',null,JSON.stringify(sh,null,1)))}
 })}
 
 // ===== 2. значки NPC в ответах мастера
@@ -1435,7 +1506,7 @@ async function generateWorld(force){
   }catch(e){toast(e.message)}
   finally{buttons.forEach(b=>b.disabled=false)}
 }
-$('savecamp').onclick=()=>api('settings',{campaign_text:$('camptext').value,campaign_folder:$('campfolder').value}).then(()=>toast('Кампания сохранена')).catch(()=>{});
+$('savecamp').onclick=()=>api('settings',{campaign_text:$('camptext').value,campaign_folder:$('campfolder').value,start_level:+$('startlvl').value||1}).then(()=>toast('Кампания сохранена')).catch(()=>{});
 $('copyturn').onclick=()=>copy($('pending').value);
 $('copyfull').onclick=()=>copy($('system').value+'\n\n'+$('pending').value);
 $('force').onclick=()=>api('force').catch(()=>{});
@@ -1446,7 +1517,19 @@ $('rollback').onclick=()=>{const r=S&&S.host&&S.host.rollback;if(!r)return;
 $('autogmSonnet').onclick=()=>api('autogm_run',{model:'sonnet'}).catch(e=>toast(e.message));
 $('autogmOpus').onclick=()=>api('autogm_run',{model:'opus'}).catch(e=>toast(e.message));
 $('gmsend').onclick=()=>{const v=$('gmtext').value.trim();if(v)api('gm',{text:v}).then(()=>{$('gmtext').value=''}).catch(()=>{})};
-$('savecfg').onclick=()=>api('settings',{mode:$('mode').value,api_key:$('apikey').value.trim(),model:$('model').value.trim(),system:$('system').value})
+$('gmmodel').onchange=$('gmeffort').onchange=()=>api('settings',{autogm_model:$('gmmodel').value,autogm_effort:$('gmeffort').value}).then(()=>toast('Мастер: '+$('gmmodel').selectedOptions[0].text+', рассуждения '+$('gmeffort').selectedOptions[0].text)).catch(()=>{});
+$('invite').onclick=()=>{const L=(window._links||[]).map(x=>typeof x==='string'?{url:x,kind:''}:x);
+  if(!L.length){toast('Нет адресов');return}
+  const rad=L.find(x=>/Radmin/.test(x.kind)),ph=L.find(x=>/Porthole/.test(x.kind)),own=L.find(x=>/свой/.test(x.kind)),home=L.find(x=>/Wi-Fi/.test(x.kind));
+  let t='Заходи в DnD Clode 🎲';
+  if(own)t+='\n• '+own.url;
+  if(ph)t+='\n• Porthole (Steam): запусти Porthole, зайди в моё лобби, потом открой в браузере '+ph.url+'\n  (свой сервер DnD Clode при этом не запускай — он займёт тот же порт)';
+  if(rad)t+='\n• Radmin VPN: включи Radmin, зайди в нашу сеть и открой '+rad.url;
+  if(home)t+='\n• Если ты у меня дома (тот же Wi-Fi): '+home.url;
+  t+='\nНа экране входа внизу будет проверка связи — если там ⚠ или ❌, скинь мне скрин.';copy(t)};
+$('saveextra').onclick=()=>api('settings',{extra_link:$('extralink').value}).then(()=>toast('Адрес сохранён')).catch(()=>{});
+$('fwbtn').onclick=()=>api('firewall',{}).then(j=>toast(j.note||'Готово')).catch(()=>{});
+$('savecfg').onclick=()=>api('settings',{autogm_model:$('gmmodel').value,autogm_effort:$('gmeffort').value,mode:$('mode').value,api_key:$('apikey').value.trim(),model:$('model').value.trim(),system:$('system').value})
   .then(()=>{$('apikey').value='';toast('Настройки сохранены')}).catch(()=>{});
 $('reset').onclick=()=>{if(confirm('Очистить чат этой кампании и начать с хода 1? Старая история сохранится в файле в папке кампании.'))api('reset').catch(()=>{})};
 

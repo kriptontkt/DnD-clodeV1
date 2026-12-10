@@ -24,6 +24,15 @@ BIOMES = {"forest": "лес", "steppe": "степь", "desert": "пустыня"
           "swamp": "болото", "jungle": "джунгли", "snow": "снег", "plains": "равнина"}
 
 
+def _lerp_grid(grid, gx, gy):
+    ix, iy = int(gx), int(gy)
+    fx, fy = gx - ix, gy - iy
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a = grid[iy][ix] + (grid[iy][ix + 1] - grid[iy][ix]) * fx
+    b = grid[iy + 1][ix] + (grid[iy + 1][ix + 1] - grid[iy + 1][ix]) * fx
+    return a + (b - a) * fy
+
+
 def generate(seed, size="medium", *, countries=None, sea="normal", climate="normal", danger="normal"):
     width, height, count = SIZES[size]
     rng = random.Random(seed)
@@ -46,11 +55,74 @@ def generate(seed, size="medium", *, countries=None, sea="normal", climate="norm
     poi_density, poi_risk = DANGERS[danger]
     total = width * height
     phases = [rng.uniform(0, math.tau) for _ in range(8)]
-    coast = [(.23,.44,.22,.34),(.69,.43,.27,.31),(.53,.85,.12,.12),(.91,.78,.065,.10)]
+    # Форма суши: каждый мир свой — случайный «план» материков + многоуровневый шум.
+    # Раньше четыре материка всегда стояли в одних и тех же местах, поэтому миры выглядели одинаково.
     if sea == "archipelago":
-        coast = [(x, y, .12, .135) for y in (.22, .50, .78) for x in (.17, .49, .81)]
-    masses = [(x + rng.uniform(-.035, .035), y + rng.uniform(-.035, .035), rx, ry)
-              for x, y, rx, ry in coast]
+        masses = [(rng.uniform(.1, .9), rng.uniform(.12, .88), rng.uniform(.07, .14), rng.uniform(.08, .15))
+                  for _ in range(rng.randint(7, 12))]
+    else:
+        layout = rng.choice(("pangaea", "two", "three", "chain", "ring", "scatter"))
+        n = {"pangaea": 1, "two": 2, "three": 3, "chain": 4, "ring": 5, "scatter": rng.randint(4, 6)}[layout]
+        masses = []
+        if layout == "ring":
+            a0 = rng.uniform(0, math.tau)
+            for k in range(n):
+                a = a0 + k * math.tau / n
+                masses.append((.5 + .3 * math.cos(a), .5 + .3 * math.sin(a), rng.uniform(.13, .2), rng.uniform(.14, .22)))
+        elif layout == "chain":
+            x0, y0, x1, y1 = rng.uniform(.1, .3), rng.uniform(.15, .85), rng.uniform(.7, .9), rng.uniform(.15, .85)
+            for k in range(n):
+                t = k / (n - 1)
+                masses.append((x0 + (x1-x0)*t + rng.uniform(-.05, .05), y0 + (y1-y0)*t + rng.uniform(-.08, .08),
+                               rng.uniform(.13, .2), rng.uniform(.15, .24)))
+        else:
+            for _ in range(n):
+                big = {"pangaea": (.32, .42), "two": (.2, .3), "three": (.16, .25)}.get(layout, (.12, .2))
+                masses.append((rng.uniform(.18, .82), rng.uniform(.2, .8), rng.uniform(*big), rng.uniform(*big) * 1.1))
+        for _ in range(rng.randint(1, 4)):   # мелкие острова
+            masses.append((rng.uniform(.06, .94), rng.uniform(.08, .92), rng.uniform(.03, .07), rng.uniform(.04, .08)))
+
+    def lattice(gw, gh):
+        return [[rng.uniform(-1, 1) for _ in range(gw + 2)] for _ in range(gh + 2)]
+
+    octaves = [(lattice(4, 3), 4, 3, .55), (lattice(8, 6), 8, 6, .3), (lattice(16, 11), 16, 11, .16),
+               (lattice(32, 22), 32, 22, .08)]
+
+    def value_noise(u, v):
+        total_n = 0.0
+        for grid, gw, gh, amp in octaves:
+            gx, gy = u * gw, v * gh
+            ix, iy = int(gx), int(gy)
+            fx, fy = gx - ix, gy - iy
+            fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+            a = grid[iy][ix] + (grid[iy][ix + 1] - grid[iy][ix]) * fx
+            b = grid[iy + 1][ix] + (grid[iy + 1][ix + 1] - grid[iy + 1][ix]) * fx
+            total_n += amp * (a + (b - a) * fy)
+        return total_n
+
+    wet_grid = [lattice(6, 4), lattice(14, 9)]
+    raw = []
+    for i in range(total):
+        x, y = i % width, i // width
+        u, v = x / (width - 1), y / (height - 1)
+        base = max(1 - ((u-cx)/rx)**2 - ((v-cy)/ry)**2 for cx,cy,rx,ry in masses)
+        edge = min(u, v, 1 - u, 1 - v)
+        raw.append(max(base, -1.2) * .6 + value_noise(u, v) * 1.15 - 1.4 * max(0.0, .1 - edge) / .1)
+    # уровень моря — по доле суши, а не по жёсткому порогу: так масштаб шума не ломает баланс
+    share = {"normal": .4, "water": .3, "land": .54, "archipelago": .3}[sea]
+    order = sorted(raw)
+    sea_line = order[int(len(order) * (1 - share))]
+    bottom = max(sea_line - order[0], .001)
+    land_sorted = [h for h in order if h > sea_line]
+    def land_rank(h):   # высота суши по месту среди всей суши: горы ~10%, холмы ~17% — в любом мире
+        lo, hi = 0, len(land_sorted)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if land_sorted[mid] < h:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo / max(1, len(land_sorted))
     neighbours = []
     cells = []
     for i in range(total):
@@ -58,12 +130,18 @@ def generate(seed, size="medium", *, countries=None, sea="normal", climate="norm
         neighbours.append([j for j in (i-width if y else -1, i-1 if x else -1,
                                        i+1 if x+1 < width else -1, i+width if y+1 < height else -1) if j >= 0])
         u, v = x / (width - 1), y / (height - 1)
-        base = max(1 - ((u-cx)/rx)**2 - ((v-cy)/ry)**2 for cx,cy,rx,ry in masses)
-        noise = .21*math.sin(u*34+v*16+phases[0]) + .14*math.cos(v*41-u*18+phases[1])
-        ridge = .24*math.sin(u*22+v*19+phases[2])
-        elevation = round((base + noise + ridge) * 100) - sea_height if 0 < x < width-1 and 0 < y < height-1 else -100
+        h = raw[i] - sea_line
+        if h > 0:
+            r = land_rank(raw[i])
+            elevation = round(1 + r * 54 / .73) if r < .73 else round(55 + (r - .73) / .17 * 34) if r < .9 \
+                else round(90 + (r - .9) * 400)
+        else:
+            elevation = round(h / bottom * 100) - 1
+        if not (0 < x < width-1 and 0 < y < height-1):
+            elevation = -100
+        wn = _lerp_grid(wet_grid[0], u * 6, v * 4) * .6 + _lerp_grid(wet_grid[1], u * 14, v * 9) * .4
         temperature = 1 - abs(v-.5)*1.8 - max(0,elevation)*.005 + .12*math.sin(u*14+phases[3]) + heat
-        wet = .5 + .27*math.sin(u*24+v*16+phases[4]) + .19*math.cos(v*39+phases[5]) + moisture
+        wet = .5 + .32 * wn + .1*math.sin(u*24+v*16+phases[4]) + moisture
         biome = ("snow" if temperature < .11 else "tundra" if temperature < .23 else
                  "jungle" if temperature > .58 and wet > .67 else "swamp" if wet > .73 and elevation < 28 else
                  "desert" if temperature > .44 and wet < .29 else "forest" if wet > .53 else
@@ -86,7 +164,7 @@ def generate(seed, size="medium", *, countries=None, sea="normal", climate="norm
                     group.append(j)
         groups.append(sorted(group))
     groups = sorted(groups, key=lambda g: (-len(g),g[0]))
-    groups = [g for g in groups if len(g) >= 12][:(count if sea == "archipelago" else 4)]
+    groups = [g for g in groups if len(g) >= 12][:(count if sea == "archipelago" else 7)]
     land = set().union(*groups)
     for i in range(total):
         if i not in land:

@@ -24,7 +24,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlparse
 
-from . import autogm, journal, locgen, paths, recall, sidekick, skins, worldmap
+from . import chargen, autogm, journal, locgen, paths, recall, sidekick, skins, worldmap
 from .engine import board as eboard
 from .hub import Hub
 from .store import Store
@@ -161,6 +161,13 @@ def configure(data_root, web_dir, port=8765):
                                      "system": DEFAULT_SYSTEM, "campaign": "Новая игра"}))
     if "сделанные программой" in config["system"]:   # старый текст правил по умолчанию
         config["system"] = DEFAULT_SYSTEM
+    if config.get("autogm_profile") != "opus55-low":   # разовый переход: автомастер на Opus 5.5, низкие рассуждения
+        config["autogm_model"] = "opus"
+        config["autogm_profile"] = "opus55-low"
+    autogm.EFFORT = config.get("autogm_effort", "low")
+    from . import llm as _llm
+    _llm.BACKEND = os.environ.get("DND_HELPER_LLM") or config.get("helper_llm", "haiku")
+    _llm.CLAUDE_EXE = config.get("autogm_cmd") or "claude"
     config["port"] = PORT
     players.clear()
     players.update(load_json(PLAYERS, {}))
@@ -211,6 +218,37 @@ def campaign_meta():
 
 def campaign_folder():
     return campaign_meta().get("folder") or ""
+
+
+def start_level():
+    try:
+        return max(1, min(20, int(campaign_meta().get("start_level") or 1)))
+    except (TypeError, ValueError):
+        return 1
+
+
+def apply_start_level():
+    """Стартовый уровень кампании: герои ниже него поднимаются (HP по кости хитов и ТЕЛ) — без мастера."""
+    lvl = start_level()
+    party = load_party()
+    if lvl <= 1 or not party:
+        return []
+    raised = []
+    for m in party.get("members", []):
+        if not isinstance(m, dict):
+            continue
+        cur = re.search(r"Ур\.?\s*(\d+)", str(m.get("text", "")))
+        if cur and int(cur.group(1)) >= lvl:
+            continue
+        eng = eboard.Engine(eboard.new_board(), {"members": [m]})
+        eng.run(f'level "{m["name"].split()[0]}" {lvl}')
+        m.pop("_sheet_touched", None)
+        raised.append(m["name"])
+    if raised:
+        _write_party(party)
+        send_all("party", public_party())
+        notify_host(f"Стартовый уровень {lvl}: подняты {', '.join(raised)}")
+    return raised
 
 
 def has_journal():
@@ -618,7 +656,9 @@ GUIDE_LINES = [
     "  Рычага нет — NPC это понимает и меняет тактику, а не повторяет одно и то же туманом.",
     "- Не зависать: «NPC стоит и ждёт» — максимум два хода; отказ дважды — NPC делает свой ход.",
     "- Журнал живой: изменилась цель отряда — quest; узнали важное — clue. Задания важнее улик.",
-    "- Игрокам — только сцена. Служебные пометки («Понял как…», «без бросков») не писать.", "",
+    "- Игрокам — только сцена. Служебные пометки («Понял как…», «без бросков») не писать.",
+    "- В заявках игроков «в кавычках» — ДЕЙСТВИЯ героя, без кавычек — его прямая речь. Не путать.",
+    "- Реплики в ответе — как в пьесе: с новой строки «Имя: слова». Без тире, «— говорит он» и «>».", "",
     "Ход, заявки игроков и строка-заголовок ответа — в turn.md (читать каждый ход).",
     "Стиль ответов — СТИЛЬ_МАСТЕРА.md в папке программы (читать один раз до первого хода).", "",
     "## БЫСТРЫЙ ХОД (цель — 3–4 действия мастера на ход)",
@@ -644,6 +684,9 @@ GUIDE_LINES = [
     "       применяется при публикации. Журнал ведётся только в journal.json (команды движка quest/clue или правка файла), экран обновится сам.",
     "     place \"Мельница · Серый Брод\" scene=plain title=\"День 18 · вечер · у мельницы\" — ОТРЯД СМЕНИЛ МЕСТО:",
     "       плашка при входе, заголовок и фон у игроков. Без этой строки у них остаётся старое место!",
+    "     level \"Тока\" 12 — поднять уровень героя (HP пересчитается по кости хитов и ТЕЛ); level all 12 — всем.",
+    "       Сказал игрокам «вы 12 уровня» — СРАЗУ выполни level, иначе лист останется 1 уровня.",
+    "     at \"Тока\" \"у склада\" — где сейчас герой, если отряд разошёлся; at all \"таверна\" — снова вместе.",
     "     agenda \"Мирра\" want=\"…\" offer=\"…\" threat=\"…\" truth=\"…\" [said=\"…\"] [mood=… state=…] — СКРЫТЫЕ цели",
     "       важного NPC (99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ/npc_agenda.json); said дописывается, остальное заменяется; del — убрать.",
     "     npc Йенна icon=🦊 d=\"лиса\" — новый важный NPC: имя будет цветным в тексте (Пацци читает вслух — так легче).",
@@ -750,6 +793,7 @@ def write_guide():
 # ---------- анкета героя ----------
 FORM_FIELDS = [
     ("name", "Имя персонажа", False, "Как зовут героя"),
+    ("gender", "Пол", False, "он / она — как к герою обращаться"),
     ("race", "Раса / происхождение", False, "человек, эльф, полудемон…"),
     ("cls", "Класс / роль", False, "воин, маг, плут, жрец… или своё"),
     ("age", "Возраст и внешность", True, "рост, лицо, шрамы, одежда — то, что видно с первого взгляда"),
@@ -775,6 +819,10 @@ def form_text(f):
         v = (f.get(k) or "").strip()
         if v:
             lines += [f"## {label}", v, ""]
+    if f.get("stats"):
+        how = "бросок 4d6" if f.get("method") == "roll" else "стандартный набор"
+        lines += ["## Характеристики (" + how + ", уже на листе — не менять)",
+                  " · ".join(f"{k} {v}" for k, v in f["stats"].items()), ""]
     return "\n".join(lines)
 
 
@@ -782,6 +830,18 @@ def save_form(me, data):
     clean = {k: str(data.get(k) or "")[:FORM_MAX].strip() for k in FORM_KEYS}
     if not clean["name"]:
         raise ApiError("Напишите хотя бы имя персонажа")
+    if data.get("stats"):
+        method = str(data.get("method") or "")
+        rolls = (store.get(config["campaign"], "chargen_rolls") or {}).get(me["id"])
+        try:
+            clean["stats"] = chargen.check_stats(data["stats"], method, rolls)
+        except ValueError as e:
+            raise ApiError(str(e))
+        clean["method"] = method
+    else:
+        old = forms().get(me["id"]) or {}
+        if old.get("stats"):              # характеристики уже заданы — пересохранение текста их не теряет
+            clean["stats"], clean["method"] = old["stats"], old.get("method", "")
     all_forms = forms()
     clean.update(player=me["name"], pid=me["id"], updated=int(time.time()))
     all_forms[me["id"]] = clean
@@ -791,6 +851,50 @@ def save_form(me, data):
     fname = re.sub(r'[\\/:*?"<>|]+', "_", f"{clean['name']} ({me['name']})")[:80] + ".md"
     write_text(os.path.join(folder, fname), form_text(clean))
     return clean
+
+
+def _short(t, n):
+    t = re.sub(r"\s+", " ", str(t or "")).strip()
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "…"
+
+
+def heroes_lines():
+    """Каждый ход: кто за столом, пол, кто играет, как выглядит, ГДЕ сейчас. Не зависит от памяти мастера —
+    после перезапуска он видит героев так же, как до него."""
+    party = load_party() or {}
+    fs = list(forms().values())
+    by_name = {}
+    for f in fs:
+        if f.get("name"):
+            by_name[f["name"].lower()] = f
+    players_by_char = {str(p.get("char", "")).lower(): p.get("name") for p in players.values() if p.get("char")}
+    members = [m for m in party.get("members", []) if isinstance(m, dict) and m.get("name")]
+    if not members:
+        return []
+    out = ["## Герои за столом (всегда сверяйся: пол, кто где — не путать)", ""]
+    places = set()
+    for m in members:
+        name = m["name"]
+        f = by_name.get(name.lower()) or next((x for k, x in by_name.items() if _same_hero(k, name)), {})
+        who = players_by_char.get(name.lower()) or next((v for k, v in players_by_char.items() if _same_hero(k, name)), "")
+        gender = (f.get("gender") or "").strip() or "не указан в анкете — смотри внешность/предысторию, не угадывай"
+        line = f"- **{name}**" + (f" (игрок {who})" if who else "") + f" · пол: {gender}"
+        if m.get("text"):
+            line += f" · {_short(m['text'], 80)}"
+        out.append(line)
+        if f.get("age"):
+            out.append(f"  вид: {_short(f['age'], 160)}")
+        if f.get("persona"):
+            out.append(f"  характер: {_short(f['persona'], 120)}")
+        at = str(m.get("at") or "").strip()
+        out.append(f"  где: {at or 'с отрядом'}")
+        places.add(at.lower() or "с отрядом")
+    out.append("")
+    if len(places) > 1:
+        out += ["⚠ ОТРЯД РАЗДЕЛЁН. Описывай каждую группу отдельно, в своём месте. Герои в разных местах НЕ видят",
+                "и НЕ слышат друг друга и не стоят рядом. Сошлись снова — at \"Имя\" \"место\" (или at all \"место\").", ""]
+    out += ["Разошлись или пришли в новое место — команда at \"Имя\" \"где\"; весь отряд вместе — at all \"где\".", ""]
+    return out
 
 
 def forms_for_gm():
@@ -820,15 +924,45 @@ def ensure_form_heroes():
     added = []
     for f in forms().values():
         name = (f.get("name") or "").strip()
-        if not name or any(_same_hero(m.get("name", ""), name) for m in members if isinstance(m, dict)):
+        if not name:
             continue
-        who = " ".join(x for x in (f.get("race", ""), f.get("cls", "")) if x).strip()
-        members.append({"name": name, "text": "Ур. 1" + (f" · {who[:60]}" if who else ""), "items": []})
+        have = next((m for m in members if isinstance(m, dict) and _same_hero(m.get("name", ""), name)), None)
+        if have is not None:
+            # заготовка без HP, а игрок уже задал характеристики — дописываем лист
+            if f.get("stats") and not have.get("bars"):
+                built = chargen.build_member(f)
+                for k in ("bars", "sheet", "text"):
+                    have[k] = built[k]
+                have["items"] = have.get("items") or built["items"]
+                added.append(name)
+            continue
+        if f.get("stats"):
+            members.append(chargen.build_member(f))
+        else:
+            who = " ".join(x for x in (f.get("race", ""), f.get("cls", "")) if x).strip()
+            members.append({"name": name, "text": "Ур. 1" + (f" · {who[:60]}" if who else ""), "items": []})
         added.append(name)
     if added:
         _write_party(party)
         send_all("party", public_party())
+        apply_start_level()
+    sync_chars_from_forms()
     return added
+
+
+def sync_chars_from_forms():
+    """Имя героя у игрока = имя из его анкеты в этом мире. Иначе в новом мире у игрока остаётся герой
+    из прошлой кампании, и «свои» броски, фишка и лист к нему не привязываются."""
+    by_id = {pid: (f.get("name") or "").strip() for pid, f in forms().items()}
+    changed = False
+    for p in players.values():
+        name = by_id.get(p.get("id"))
+        if name and p.get("char") != name[:40]:
+            p["char"] = name[:40]
+            changed = True
+    if changed:
+        save()
+        broadcast_state()
 
 
 def hero_sheet_lines():
@@ -941,11 +1075,15 @@ def write_turn_file():
     lines += location_lines()
     lines += world_ahead_lines()
     if waiting:
+        lines += heroes_lines()
         lines += hero_sheet_lines()
         lines += audit_lines()
         lines += agenda_lines(hist)
         lines += recall_hints(hist)
     lines += ["## Текущий ход — на него нужен ответ", "",
+              "Как читать заявки этой группы: текст «в кавычках» — ДЕЙСТВИЯ и ремарки героя (что он делает),",
+              "текст без кавычек — то, что герой ГОВОРИТ вслух. «цепью забираю молот» — он забирает молот цепью,",
+              "а не произносит эти слова. Не превращай действия из кавычек в реплики.", "",
               state["pending_turn"] if waiting else "(пока нет)", ""]
     try:
         write_text(TURN_FILE, "\n".join(lines))
@@ -1146,7 +1284,10 @@ def _scene_marker_engine(attrs, *, before_block=False, block=""):
             # c_board resolves the omitted biome from the just-updated party scene.
             commands.append("board")
         elif combat == "start" and has_field and not board_now.b.get("on"):
-            commands.append("board on")
+            # новый бой — новое поле по нынешней сцене, а не карта прошлой драки
+            if scene:
+                commands.append("place scene=" + shlex.quote(str(scene)))
+            commands.append("board")
     else:
         if place_command:
             commands.append(place_command)
@@ -1431,6 +1572,7 @@ def public_state(token):
     out = {
         "round": state["round"], "phase": state["phase"], "campaign": config["campaign"],
         "reveal": state.get("reveal"), "reader": config.get("reader", True),
+        "rolls_shown": state.get("rolls_shown", [])[-30:],
         "autogm_running": state["phase"] == "gm" and autogm.running(),
         "music": config.get("music") or None, "now": time.time(),
         "pages": world_pages()[:12], "texts": world_pages((".txt", ".md")),
@@ -1444,14 +1586,18 @@ def public_state(token):
         "is_host": bool(me and me.get("host")),
     }
     if out["is_host"]:
-        out["host"] = {"mode": config["mode"], "has_key": bool(config["api_key"]),
+        out["host"] = {"autogm_model": config.get("autogm_model", "opus"),
+                       "autogm_effort": config.get("autogm_effort", "low"), "mode": config["mode"], "has_key": bool(config["api_key"]),
                        "autogm": config.get("autogm", "auto"),
                        "model": config["model"], "system": config["system"],
                        "pending_turn": state["pending_turn"], "rollback": rollback_info(),
                        "gm_error": state["gm_error"], "busy": busy["api"],
                        "campaigns": list_campaigns(), "campaign_text": campaign_text(),
                        "campaign_folder": campaign_folder(),
-                       "links": [f"http://{ip}:{PORT}/" for ip in local_ips()]}
+                       "start_level": start_level(),
+                       "links": player_links(), "firewall": _fw_cached(), "extra_link": config.get("extra_link", ""),
+                       "reclaims": [{"id": k, "name": v["name"]} for k, v in reclaims.items()
+                                    if v["status"] == "wait"]}
     return out
 
 
@@ -1636,7 +1782,7 @@ def finish_turn():
     mode = config.get("autogm", "auto")
     if mode == "auto":
         if written:
-            start_autogm(config.get("autogm_model", "sonnet"))
+            start_autogm(config.get("autogm_model", "opus"))
         else:
             autogm_error("не удалось записать turn.md")
     broadcast_state()
@@ -1879,7 +2025,7 @@ def handle_api(path, d):
         raise ApiError("Некорректная сессия", 400)
     me = players.get(token)
 
-    if not me and path != "join":
+    if not me and path not in ("join", "reclaim", "reclaim_status"):
         raise ApiError("Сессия не найдена, войдите заново", 401)
 
     if path in ROUTES:
@@ -1903,6 +2049,117 @@ def primary_ip():
 
 
 _ips_cache = {"t": 0, "v": []}
+
+
+def link_kind(ip):
+    """Как сеть называется для людей: по диапазону адреса."""
+    a = [int(x) for x in ip.split(".")]
+    if a[0] == 26:
+        return "Radmin VPN"
+    if a[0] == 100 and 64 <= a[1] <= 127:
+        return "Tailscale"
+    if a[0] == 25:
+        return "Hamachi"
+    if a[0] == 192 and a[1] == 168 or a[0] == 10 or a[0] == 172 and 16 <= a[1] <= 31:
+        return "домашняя сеть (Wi-Fi)"
+    return "интернет / другое"
+
+
+ORDER = {"Radmin VPN": 0, "домашняя сеть (Wi-Fi)": 2}
+
+
+_fw = {"t": 0, "v": "unknown"}
+
+
+def _fw_cached():
+    if time.time() - _fw["t"] > 30:
+        _fw.update(t=time.time(), v=firewall_state())
+    return _fw["v"]
+
+
+def player_links():
+    """Ссылки для друзей с подписью сети; Radmin — первой (так вы играете), свой внешний адрес — сверху."""
+    out = []
+    extra = str(config.get("extra_link") or "").strip()
+    if extra:
+        out.append({"url": extra if "://" in extra else "http://" + extra, "kind": "свой адрес (портхол и т.п.)"})
+    ips = sorted(local_ips(), key=lambda ip: ORDER.get(link_kind(ip), 1))
+    out += [{"url": f"http://{ip}:{PORT}/", "kind": link_kind(ip)} for ip in ips]
+    # Porthole (Steam): хост делится портом в лобби, у друга порт открывается на его же компьютере
+    out.append({"url": f"http://localhost:{PORT}/", "kind": f"Porthole — друг открывает у себя (порт {PORT} в лобби)"})
+    return out
+
+
+FW_RULE = "DnD Clode"
+
+
+def firewall_state():
+    """open / closed / unknown — есть ли входящее правило для порта игры."""
+    if os.name != "nt":
+        return "unknown"
+    try:
+        out = subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", f"name={FW_RULE}"],
+                             capture_output=True, timeout=5, creationflags=subprocess.CREATE_NO_WINDOW
+                             ).stdout.decode("cp866", "ignore")
+    except Exception:
+        return "unknown"
+    return "open" if str(PORT) in out else "closed"
+
+
+def open_firewall():
+    if os.name != "nt":
+        raise ApiError("Брандмауэр настраивается только на Windows")
+    args = (f'advfirewall firewall add rule name="{FW_RULE}" dir=in action=allow protocol=TCP localport={PORT}'
+            f' & netsh advfirewall firewall add rule name="{FW_RULE}" dir=in action=allow protocol=UDP localport={PORT + 1}')
+    ps = ("Start-Process cmd -Verb RunAs -WindowStyle Hidden -ArgumentList "
+          f"'/c netsh {args}'")
+    try:
+        subprocess.Popen(["powershell", "-NoProfile", "-Command", ps], creationflags=subprocess.CREATE_NO_WINDOW)
+    except OSError as e:
+        raise ApiError(f"Не получилось запустить настройку брандмауэра: {e}")
+    return {"ok": True, "note": "Windows спросит разрешение администратора — нажми «Да»."}
+
+
+# ---- возврат игрока к своему герою с другого браузера/компа: только с одобрения хоста ----
+reclaims = {}
+
+
+def reclaim_request(name):
+    on = online_tokens()
+    tok = next((t for t, p in players.items() if p["name"].lower() == name.lower()), None)
+    if tok is None:
+        raise ApiError("Такого игрока нет — просто войдите под этим именем", 404)
+    if tok in on:
+        raise ApiError("Этот игрок сейчас в игре — со второго места не войти", 409)
+    if players[tok].get("host"):
+        raise ApiError("Это хост — он входит со своего компьютера", 409)
+    for k, v in list(reclaims.items()):
+        if time.time() - v["t"] > 600:
+            reclaims.pop(k, None)
+    rid = secrets.token_urlsafe(8)
+    reclaims[rid] = {"name": players[tok]["name"], "token": tok, "status": "wait", "t": time.time()}
+    notify_host(f"🔑 «{players[tok]['name']}» хочет вернуться к своему герою с другого устройства — "
+                f"разрешить можно в панели хоста.")
+    broadcast_state()
+    return rid
+
+
+def reclaim_answer(rid, ok):
+    r = reclaims.get(rid)
+    if not r or r["status"] != "wait":
+        raise ApiError("Запрос уже не актуален", 404)
+    r["status"] = "ok" if ok else "no"
+    broadcast_state()
+
+
+def reclaim_status(rid):
+    r = reclaims.get(rid)
+    if not r:
+        return {"status": "gone"}
+    if r["status"] == "ok":
+        reclaims.pop(rid, None)
+        return {"status": "ok", "token": r["token"]}
+    return {"status": r["status"]}
 
 
 def local_ips():
@@ -2397,6 +2654,11 @@ def _merge_party(current, staged):
                 m.pop("cond", None)
             if s.get("_items_touched"):           # инвентарь — только если его меняли командами item/give/take
                 m["items"] = [i for i in s.get("items", [])]
+            if "at" in s:                          # где герой (команда at)
+                m["at"] = s["at"]
+            if s.get("_sheet_touched"):            # уровень (команда level): строка героя и лист
+                m["text"] = s.get("text", m.get("text"))
+                m["sheet"] = s.get("sheet", m.get("sheet"))
     if staged.get("_clocks_touched"):
         out["clocks"] = staged.get("clocks", [])
     if staged.get("_npc_touched"):
@@ -2451,6 +2713,58 @@ def apply_journal(ops):
         if "нет; есть" in line:
             add_message("sys", "Мастеру: " + line.strip("()"))
     return out
+
+
+def _abil_pairs(a):
+    """Способности в виде [[заголовок, [строки]]] — как ждёт журнал, из любого формата мастера."""
+    if isinstance(a, dict):
+        return [[str(k), v if isinstance(v, list) else [str(v)]] for k, v in a.items()]
+    if not isinstance(a, list):
+        return [["Способности", [str(a)]]] if a else []
+    pairs, loose = [], []
+    for x in a:
+        if isinstance(x, (list, tuple)) and len(x) == 2 and isinstance(x[1], (list, str)):
+            pairs.append([str(x[0]), x[1] if isinstance(x[1], list) else [x[1]]])
+        else:
+            loose.append(x if isinstance(x, str) else json.dumps(x, ensure_ascii=False))
+    return pairs + ([["Способности", loose]] if loose else [])
+
+
+def journal_with_party_heroes(j):
+    """Карточки героев в журнале — из листа отряда (party.json), чтобы мастеру не вести их дважды.
+    Что мастер сам написал в journal.heroes (заметки, статусы), сохраняется поверх."""
+    party = load_party() or {}
+    own = {str(h.get("name", "")).lower(): h for h in j.get("heroes") or [] if isinstance(h, dict)}
+    out = []
+    for m in party.get("members", []):
+        if not isinstance(m, dict) or not m.get("name"):
+            continue
+        sheet = m.get("sheet") if isinstance(m.get("sheet"), dict) else {}
+        bars = [b for b in m.get("bars") or [] if isinstance(b, dict)]
+        hp = next((b for b in bars if str(b.get("label", "")).upper() in ("HP", "ХП")), None)
+        res = next((b for b in bars if b is not hp), None)
+        text = str(m.get("text", ""))
+        lvl = re.search(r"Ур\.?\s*(\d+)", text)
+        view = eboard.hero_view(m)
+        h = {"name": m["name"], "who": re.sub(r"^Ур\.?\s*\d+\s*·?\s*", "", text),
+             "lvl": int(lvl.group(1)) if lvl else None,
+             "hp": [hp.get("cur", 0), hp.get("max", 0)] if hp else None,
+             "mana": [res.get("cur", 0), res.get("max", 0)] if res else None,
+             "manaLabel": res.get("label") if res else None,
+             "stats": [[k, v] for k, v in view["stats"].items()],
+             "kv": [list(x) for x in sheet.get("kv", []) if isinstance(x, (list, tuple)) and len(x) >= 2],
+             "abil": _abil_pairs(sheet.get("abil")),
+             "status": sheet.get("status") if isinstance(sheet.get("status"), list) else [],
+             "items": [x for x in m.get("items", []) if isinstance(x, (str, dict))],
+             "money": sheet.get("money") or ""}
+        mine = own.pop(m["name"].lower(), None) or own.pop(m["name"].split()[0].lower(), None)
+        if mine:
+            h.update({k: v for k, v in mine.items() if v not in (None, "", [], {})})
+        out.append({k: v for k, v in h.items() if v not in (None, "", [])})
+    out += list(own.values())   # герои, которых мастер держит только в журнале
+    if out:
+        j = dict(j, heroes=out)
+    return j
 
 
 AGENDA_FILE = os.path.join("99_ВЕДУЩИЙ_НЕ_ОТКРЫВАТЬ", "npc_agenda.json")

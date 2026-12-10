@@ -103,7 +103,7 @@ def capture():
                                       for p in files if p.is_file()},
                         })
                     if group == "turn":
-                        assert [c.args for c in stub.call_args_list] == [("sonnet",), ("opus",)]
+                        assert [c.args for c in stub.call_args_list] == [("opus",), ("opus",)]
                         assert "Second action" in Path(game.TURN_FILE).read_text(encoding="utf-8")
                     if group == "forms":
                         assert len(game.forms()["g"]["name"]) == game.FORM_MAX

@@ -15,7 +15,9 @@ def join(d, token, me):
         for t, p in game.players.items():
             if p["name"].lower() == name.lower():
                 if not (is_host and p.get("host")):
-                    raise game.ApiError("Имя уже занято. Войдите из прежнего браузера или выберите другое имя.", 409)
+                    raise game.ApiError("Имя уже занято. Если это ты с другого браузера или компьютера — "
+                                        "нажми «Это я» и хост разрешит вернуться к герою.", 409,
+                                        {"reclaim": t not in on and not p.get("host")})
                 if t in on:
                     raise game.ApiError("Игрок с таким именем уже в сети")
                 token, me = t, p
@@ -79,7 +81,40 @@ def fx(d, token, me):
     return {"ok": True}
 
 
+def roll_show(d, token, me):
+    """Игрок «бросил» свой d20 — у всех открывается строка броска и крутится кубик."""
+    key = str(d.get("k") or "")[:200]
+    if not key:
+        raise game.ApiError("Нет броска", 400)
+    shown = game.state.setdefault("rolls_shown", [])
+    if key not in shown:
+        shown.append(key)
+        del shown[:-100]
+    game.send_all("rollshow", {"k": key, "id": me["id"]})
+    return {"ok": True}
+
+
+def reclaim(d, token, me):
+    name = game.clean(d.get("name"), 30)
+    return {"id": game.reclaim_request(name)}
+
+
+def reclaim_status(d, token, me):
+    return game.reclaim_status(str(d.get("id") or ""))
+
+
+def reclaim_answer(d, token, me):
+    if not me or not me.get("host"):
+        raise game.ApiError("Только для хоста", 403)
+    game.reclaim_answer(str(d.get("id") or ""), bool(d.get("ok")))
+    return {"ok": True}
+
+
 ROUTES = {
+    "reclaim": reclaim,
+    "reclaim_status": reclaim_status,
+    "reclaim_answer": reclaim_answer,
+    "roll_show": roll_show,
     "join": join,
     "fx": fx,
     "look": look,

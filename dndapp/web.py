@@ -62,7 +62,8 @@ def _journal_data():
                 raw = json.load(f)
         except (OSError, ValueError):
             return _no_store(web.json_response({"extras": {}}, status=404))
-        return _no_store(web.json_response(game.public_data(game.journal.normalize_journal(raw))))
+        return _no_store(web.json_response(game.public_data(
+            game.journal_with_party_heroes(game.journal.normalize_journal(raw)))))
 
 
 async def journal_data(request):
@@ -264,7 +265,7 @@ def _call_npc(path, d):
         who = game.label(me)
         scene = next((m["text"] for m in reversed(game.state["messages"]) if m["kind"] == "gm"), "")
     if path == "npcs":
-        srv, model = llm.find(url) if on else (None, None)
+        srv, model = llm.available(url) if on else (False, None)
         return {"npcs": [{k: c[k] for k in ("n", "icon", "c")} for c in sidekick.cards(party)],
                 "server": bool(srv), "model": model, "enabled": on}
     if not on:

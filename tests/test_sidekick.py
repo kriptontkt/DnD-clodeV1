@@ -42,7 +42,7 @@ class HelperHealth(unittest.TestCase):
             chat.return_value = ("", 0, "fake")
             for mid in (100, 101):
                 sidekick._process_job(game, health, mid, body, "Synthetic", False)
-            self.assertEqual(out.getvalue().splitlines()[1:], ["локальная нейросеть снова доступна"])
+            self.assertEqual(out.getvalue().splitlines()[1:], ["нейросеть-помощник снова доступна"])
 
     def test_identical_errors_are_counted_at_ten_minutes(self):
         health = sidekick._HelperHealth()

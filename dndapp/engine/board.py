@@ -239,12 +239,22 @@ def hero_view(m):
     stats = {}
     sheet = m.get("sheet") if isinstance(m.get("sheet"), dict) else {}
     raw_stats = sheet.get("stats", [])
-    if not isinstance(raw_stats, list):
+    # мастер пишет по-разному: [["СИЛ",18]], {"СИЛ":18}, ["СИЛ 18"], "СИЛ 18, ЛОВ 12"
+    if isinstance(raw_stats, dict):
+        raw_stats = list(raw_stats.items())
+    elif isinstance(raw_stats, str):
+        raw_stats = re.split(r"[,;\n]", raw_stats)
+    elif not isinstance(raw_stats, list):
         _bad_party_shape("sheet.stats")
         raw_stats = []
     for pair in raw_stats:
-        if isinstance(pair, (list, tuple)) and len(pair) == 2 and str(pair[0]).upper() in STATS:
-            stats[str(pair[0]).upper()] = _num(pair[1], 10)
+        if isinstance(pair, dict) and len(pair) == 1:
+            pair = next(iter(pair.items()))
+        if isinstance(pair, str):
+            mm = re.match(r"\s*([А-ЯЁA-Z]{3})\s*[:=]?\s*(\d+)", pair.upper())
+            pair = (mm.group(1), mm.group(2)) if mm else ()
+        if isinstance(pair, (list, tuple)) and len(pair) >= 2 and str(pair[0]).upper().strip() in STATS:
+            stats[str(pair[0]).upper().strip()] = _num(pair[1], 10)
     text = m.get("text", "")
     ac = _kv(m, "КД") or (re.search(r"КД\s*(\d+)", text) or [None, None])[1]
     speed = _kv(m, "Скорость")
@@ -1197,6 +1207,68 @@ class Engine:
         if not rest:
             raise EngineError('when "День 19 · 21 Листопада · утро"')
         self._jop({"op": "when", "text": " ".join(rest)[:120]}, "(журнал: «когда мы» — при публикации)")
+
+    def c_level(self, rest):
+        """level "Тока" 12 — поднять героя до уровня: HP по кости хитов (среднее за уровень) + ТЕЛ×уровень,
+        «Ур. N» в строке героя, бонус мастерства в листе. level all 12 — весь отряд."""
+        pos, kw, _ = self._opts(rest)
+        if len(pos) < 2 or not pos[-1].isdigit():
+            raise EngineError('level "Имя героя" 12   (или level all 12)')
+        lvl = max(1, min(20, int(pos[-1])))
+        who = " ".join(pos[:-1]).lower()
+        members = [m for m in self.party.get("members", []) if isinstance(m, dict)]
+        hit = members if who in ("all", "все", "всех") else \
+            [m for m in members if str(m.get("name", "")).lower().startswith(who.split()[0])]
+        if not hit:
+            raise EngineError(f"Нет героя «{who}» на листе отряда")
+        done = []
+        for m in hit:
+            view = hero_view(m)
+            sheet = m.setdefault("sheet", {})
+            kv = sheet.setdefault("kv", [])
+            pairs = [(x[0], x[1]) for x in kv if isinstance(x, (list, tuple)) and len(x) >= 2]
+            die_txt = next((str(v) for k, v in pairs if str(k).lower().startswith("кость")), "d8")
+            die = int(re.sub(r"\D", "", die_txt) or 8)
+            con = (view["stats"].get("ТЕЛ", 10) - 10) // 2
+            hp_max = max(1, die + (lvl - 1) * (die // 2 + 1) + lvl * con)
+            bars = m.setdefault("bars", [])
+            hp = next((b for b in bars if str(b.get("label", "")).upper() in ("HP", "ХП")), None)
+            if hp is None:
+                hp = {"label": "HP", "cur": hp_max, "max": hp_max, "color": "red"}
+                bars.insert(0, hp)
+            else:
+                hp["cur"], hp["max"] = hp_max, hp_max
+            text = str(m.get("text", ""))
+            m["text"] = re.sub(r"Ур\.?\s*\d+", f"Ур. {lvl}", text) if re.search(r"Ур\.?\s*\d+", text) \
+                else f"Ур. {lvl}" + (f" · {text}" if text else "")
+            from .. import chargen
+            cls = next((str(v) for k, v in pairs if str(k).lower() == "класс"), "") or str(m.get("text", ""))
+            chargen.set_class_resource(m, cls, lvl)
+            prof = 2 + (lvl - 1) // 4
+            kv[:] = [x for x in kv if not str(x[0]).lower().startswith("мастерств")] + [["Мастерство", f"+{prof}"]]
+            m["_sheet_touched"] = True
+            done.append(f"{m.get('name')}: ур. {lvl}, HP {hp_max}")
+        self.party_changed = True
+        self.out.append("(" + "; ".join(done) + ")")
+
+    def c_at(self, rest):
+        """at "Тока" "у склада" — где сейчас герой (отряд разделился); at all "где" — все вместе."""
+        pos, kw, _ = self._opts(rest)
+        if len(pos) < 2:
+            raise EngineError('at "Имя героя" "где он сейчас"   (или at all "где" — весь отряд вместе)')
+        who, where = pos[0], " ".join(pos[1:])[:80]
+        members = [m for m in self.party.get("members", []) if isinstance(m, dict)]
+        if who.lower() in ("all", "все", "всех"):
+            hit = members
+        else:
+            low = who.lower()
+            hit = [m for m in members if str(m.get("name", "")).lower().startswith(low.split()[0])]
+        if not hit:
+            raise EngineError(f"Нет героя «{who}» на листе отряда")
+        for m in hit:
+            m["at"] = where
+        self.party_changed = True
+        self.out.append(f"({', '.join(str(m.get('name')) for m in hit)} — {where})")
 
     def c_agenda(self, rest):
         """agenda Мирра want="…" offer="…" threat="…" truth="…" said="…" — СКРЫТАЯ карточка целей NPC

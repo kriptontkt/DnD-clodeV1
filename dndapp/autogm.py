@@ -12,7 +12,7 @@ import time
 from datetime import datetime
 
 
-DEFAULTS = {"autogm": "auto", "autogm_model": "sonnet",
+DEFAULTS = {"autogm": "auto", "autogm_model": "opus", "autogm_effort": "low",
             "autogm_cmd": "claude", "autogm_timeout": 360}
 BACKGROUND_GUIDE = """## ФОНОВЫЙ РЕЖИМ (автомастер)
 Каждый запуск — один ход. Обрабатывай только текущий `turn.md`. Конспект, правила, сейв и скрытый файл целиком НЕ перечитывай: всё нужное для хода уже есть в `turn.md`, детали ищи точечно через `python tools/gm.py` или поиском по ключевому слову в нужном файле. Полное чтение конспекта — только если в `turn.md` прямо сказано «новая глава» или «конспект устарел». Запиши reply-файл с заголовком текущего хода и заверши работу: публикацию подхватит сервер.
@@ -57,7 +57,12 @@ def running():
     return _slot.locked()
 
 
+MODELS = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5"}
+EFFORT = "low"
+
+
 def command(executable, model, prompt, *, data=None):
+    model = MODELS.get(model, model)
     allowed = ["Read", "Write(/data/**)", "Edit(/data/**)",
                "Bash(python tools/gm.py *)", "Bash(python tools/engine.py *)"]
     if data is not None:
@@ -252,6 +257,7 @@ def _attempt(model, executable, timeout, root, data, round_number, attempt,
             prompt = prompt.replace("data/turn.md", (data / "turn.md").as_posix())
             prompt = prompt.replace("data/reply.md", reply.as_posix())
         env = dict(os.environ, DND_AUTOGM_DATA=str(data))
+        env["CLAUDE_CODE_EFFORT_LEVEL"] = EFFORT   # уровень рассуждений мастера (low/medium/high)
         # Ограничить «обдумывание»: ход в большой кампании давал ~14k токенов вывода.
         env.setdefault("MAX_THINKING_TOKENS", str(THINKING_TOKENS))
         if os.name == "nt":

@@ -319,7 +319,7 @@ func _set_hero(seat: Node3D, hero_name: String, player_id: String, look: String 
 		for mesh in figure.find_children("*", "MeshInstance3D", true, false):
 			var part: MeshInstance3D = mesh
 			var n: String = part.name.to_lower()
-			if "head" in n or "helmet" in n or "hat" in n or "hood" in n or "arm" in n:
+			if "head" in n or "helmet" in n or "hat" in n or "hood" in n or "arm" in n or "leg" in n:
 				part.visible = false
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
@@ -1027,6 +1027,7 @@ class FpArm:
 	var curl: float = 0.25
 	var palm: String = "down"
 	var yaw: float = 0.0
+	var yaw_face: float = 0.0
 	var straight: int = -1   # этот палец не сгибается (для 🖕 — средний)
 	var elbow_pos: Vector3
 	var wrist_pos: Vector3
@@ -1073,7 +1074,7 @@ func _build_arm(side: float, shoulder: Vector3, rest: Vector3) -> FpArm:
 	arm.target = rest
 	arm.upper = _capsule(0.052, UPPER_LEN + 0.06, sleeve_mat)
 	arm.fore = _capsule(0.045, FORE_LEN + 0.04, sleeve_mat)
-	arm.elbow = _capsule(0.05, 0.1, sleeve_mat)
+	arm.elbow = _capsule(0.046, 0.092, sleeve_mat)
 	arm.cuff = _capsule(0.05, 0.11, cuff_mat)
 	for part in [arm.upper, arm.fore, arm.elbow, arm.cuff]:
 		$CameraRig.add_child(part)
@@ -1132,12 +1133,12 @@ func _hand_target() -> Vector3:
 		return HAND_REST_R
 	var distance: float = (TABLE_Y + 0.03 - origin.y) / direction.y
 	var hit_local: Vector3 = $CameraRig.to_local(origin + direction * distance)
-	var reach: Vector3 = hit_local - SHOULDER_R
+	var reach: Vector3 = hit_local - arm_r.shoulder
 	if reach.length() > HAND_REACH * 1.8:
 		return HAND_REST_R
 	if reach.length() > HAND_REACH:
 		reach = reach.normalized() * HAND_REACH
-	var point: Vector3 = SHOULDER_R + reach
+	var point: Vector3 = arm_r.shoulder + reach
 	point.y = maxf(point.y, TABLE_Y + 0.03)   # кисть ложится на стол, а не проваливается
 	return point
 
@@ -1188,8 +1189,17 @@ func _update_hands(delta: float) -> void:
 	if arm_r == null:
 		return
 	var weight: float = minf(1.0, delta * 12.0)
+	# Плечи и руки в покое поворачиваются вместе с головой — иначе, отвернувшись, видишь руку сбоку.
+	var head_yaw: float = ($CameraRig/Head as Node3D).rotation.y
+	var face: Basis = Basis(Vector3.UP, head_yaw)
+	arm_r.yaw_face = head_yaw
+	arm_l.yaw_face = head_yaw
+	arm_r.shoulder = face * SHOULDER_R
+	arm_l.shoulder = face * SHOULDER_L
 	var right: Vector3 = _hand_target()
-	var left: Vector3 = HAND_REST_L
+	if right == HAND_REST_R:
+		right = face * HAND_REST_R
+	var left: Vector3 = face * HAND_REST_L
 	var right_palm: String = "down"
 	var left_palm: String = "down"
 	var right_curl: float = 0.25
@@ -1220,6 +1230,11 @@ func _update_hands(delta: float) -> void:
 	arm_r.palm = right_palm
 	arm_r.straight = right_straight
 	arm_l.palm = left_palm
+	var pitch: float = ($CameraRig/Head as Node3D).rotation.x
+	var show_arms: bool = not fp_gesture.is_empty() or pitch < deg_to_rad(10.0)
+	for arm in [arm_r, arm_l]:
+		for part in [arm.upper, arm.fore, arm.elbow, arm.cuff, arm.hand]:
+			(part as Node3D).visible = show_arms
 	_solve_arm(arm_r)
 	_solve_arm(arm_l)
 	if model_skeleton != null:
@@ -1234,7 +1249,7 @@ func _solve_arm(arm: FpArm) -> void:
 	var wrist: Vector3 = arm.shoulder + dir * dist
 	var along: float = (arm.upper_len * arm.upper_len - arm.fore_len * arm.fore_len + dist * dist) / (2.0 * dist)
 	var bend: float = sqrt(maxf(arm.upper_len * arm.upper_len - along * along, 0.0))
-	var pole: Vector3 = Vector3(0.6 * arm.side, -1.0, 0.25)
+	var pole: Vector3 = Basis(Vector3.UP, arm.yaw_face) * Vector3(0.35 * arm.side, -1.0, 0.45)
 	pole = (pole - dir * pole.dot(dir)).normalized()
 	var elbow: Vector3 = arm.shoulder + dir * along + pole * bend
 	_place_segment(arm.upper, arm.shoulder, elbow)

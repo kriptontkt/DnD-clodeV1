@@ -1,8 +1,12 @@
-"""Локальная нейросеть через OpenAI-совместимый сервер: LM Studio (порт 1234) или Ollama (11434).
+"""Вспомогательная нейросеть для пересказов, хроники, справки и болтовни с NPC.
 
-Ничего не уходит в интернет — запросы идут на 127.0.0.1. Адрес можно задать в config.json: "llm_url".
+По умолчанию — Claude Haiku через установленный Claude Code (как и мастер, без отдельного ключа).
+Запасной вариант — локальный OpenAI-совместимый сервер: LM Studio (1234) или Ollama (11434).
+config.json: "helper_llm": "haiku" | "local"; "llm_url" — адрес локального сервера.
 """
 import json
+import os
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -41,8 +45,68 @@ def find(prefer=None, force=False):
     return None, None
 
 
+BACKEND = "haiku"          # game.start выставляет из config["helper_llm"]
+CLAUDE_EXE = "claude"      # game.start выставляет из config["autogm_cmd"]
+HAIKU_MODEL = "claude-haiku-5-5"
+_haiku_down = {"t": 0}     # Claude Code недоступен — минуту не дёргаем, сразу локальная
+
+
+def _prompt_from(messages):
+    parts = []
+    for m in messages:
+        role = {"system": "ИНСТРУКЦИЯ", "user": "ЗАПРОС", "assistant": "ТВОЙ ПРОШЛЫЙ ОТВЕТ"}.get(m.get("role"), "ТЕКСТ")
+        parts.append(f"### {role}\n{m.get('content', '')}")
+    parts.append("Ответь только текстом ответа, без вступлений и пояснений.")
+    return "\n\n".join(parts)
+
+
+def available(url=None):
+    """(есть ли кому отвечать, подпись модели) — для кнопок и статуса."""
+    if BACKEND == "haiku" and time.time() - _haiku_down["t"] > 60:
+        return True, "Claude Haiku"
+    u, m = find(url)
+    return bool(u), m or ""
+
+
+def haiku_chat(messages, max_tokens=700, timeout=180):
+    """Ответ Claude Haiku через `claude -p` (промпт через stdin — без ограничения длины командной строки)."""
+    cmd = [CLAUDE_EXE, "-p", "--model", HAIKU_MODEL, "--output-format", "text",
+           "--permission-mode", "dontAsk", "--setting-sources", "", "--strict-mcp-config",
+           "--mcp-config", '{"mcpServers":{}}', "--no-session-persistence"]
+    env = dict(os.environ, CLAUDE_CODE_EFFORT_LEVEL="low")
+    hide = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+    t0 = time.time()
+    try:
+        r = subprocess.run(cmd, input=_prompt_from(messages), capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=timeout, env=env, **hide)
+    except FileNotFoundError:
+        raise LLMUnavailable("Claude Code не найден (нужна команда claude)")
+    except subprocess.TimeoutExpired:
+        raise LLMError("Claude Haiku не ответил вовремя")
+    except OSError as e:
+        raise LLMUnavailable(f"Claude Code не запустился ({e})")
+    text = (r.stdout or "").strip()
+    if r.returncode != 0 or not text:
+        raise LLMUnavailable(f"Claude Haiku: {(r.stderr or r.stdout or 'пустой ответ').strip()[:200]}")
+    return text, int((time.time() - t0) * 1000), HAIKU_MODEL
+
+
 def chat(messages, url=None, model=None, max_tokens=700, temperature=0.2, timeout=180):
-    """Один ответ модели (без стриминга). Бросает LLMError с понятной причиной."""
+    """Один ответ модели. Haiku по умолчанию, при недоступности — локальная; LLMError с понятной причиной."""
+    if BACKEND == "haiku" and time.time() - _haiku_down["t"] > 60:
+        try:
+            return haiku_chat(messages, max_tokens=max_tokens, timeout=timeout)
+        except LLMUnavailable:
+            _haiku_down["t"] = time.time()
+            local_url, _ = find(url) if url else find()
+            if not local_url:
+                raise LLMUnavailable("Ни Claude Haiku, ни локальная нейросеть недоступны")
+    return local_chat(messages, url=url, model=model, max_tokens=max_tokens, temperature=temperature,
+                      timeout=timeout)
+
+
+def local_chat(messages, url=None, model=None, max_tokens=700, temperature=0.2, timeout=180):
+    """Один ответ локальной модели (без стриминга). Бросает LLMError с понятной причиной."""
     if not url:
         url, model2 = find()
         model = model or model2

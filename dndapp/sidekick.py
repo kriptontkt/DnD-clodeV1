@@ -196,7 +196,7 @@ class _HelperHealth:
             self.retry_at = now + 300
             if not self.notified:
                 with game.lock:
-                    game.notify_host("локальная нейросеть не отвечает: пересказы и хроника выключены, мастер работает",
+                    game.notify_host("нейросеть-помощник (Claude Haiku / LM Studio) не отвечает: пересказы и хроника на паузе, мастер работает",
                                      log=False)
                 self.notified = True
         return unavailable
@@ -204,7 +204,7 @@ class _HelperHealth:
     def succeeded(self):
         if self.retry_at:
             self.retry_at = 0
-            print("локальная нейросеть снова доступна")
+            print("нейросеть-помощник снова доступна")
 
 
 def _process_job(game, health, mid, text, camp, chron):
@@ -218,8 +218,8 @@ def _process_job(game, health, mid, text, camp, chron):
 
     try:
         url, _ = llm.find(game.config.get("llm_url") or None)
-        if not url:
-            raise llm.LLMUnavailable("нет связи с локальной нейросетью")
+        if not url and not llm.available()[0]:
+            raise llm.LLMUnavailable("нет связи ни с Claude Haiku, ни с локальной нейросетью")
         if chron:
             try:
                 _run_chronicle(game, mid, text, camp, url, chat=chat)

@@ -306,7 +306,7 @@ def ask(question, data_dir, campaign_dir, gm=False, llm_url=None):
 
 def status(data_dir, campaign_dir, gm=False, llm_url=None):
     build_async(data_dir, campaign_dir)
-    url, model = llm.find(llm_url)
+    ok, model = llm.available(llm_url)
     books = [{"name": k, **v} for k, v in _cache["books"].items() if gm or v["who"] == "all"]
-    return {"server": bool(url), "model": model or "", "books": books, "indexing": _state["busy"],
+    return {"server": ok, "model": model or "", "books": books, "indexing": _state["busy"],
             "done": _state["done"], "total": _state["total"], "error": _state["error"]}
